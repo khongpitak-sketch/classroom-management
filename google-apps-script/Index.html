@@ -3061,15 +3061,15 @@ body {
                             <label class="block font-semibold text-slate-700 mb-1">ช่วงเวลา / ผลัดเวร <span class="text-rose-500">*</span></label>
                             <div class="grid grid-cols-3 gap-2 mt-1">
                                 <label class="flex items-center gap-1.5 p-2 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-amber-50">
-                                    <input type="radio" name="shiftPeriod" value="ช่วงเช้า" checked class="text-amber-600 focus:ring-amber-500">
+                                    <input type="radio" name="shiftPeriod" value="ช่วงเช้า" checked onchange="syncCompensatePeriodFromShift(this.value)" class="text-amber-600 focus:ring-amber-500">
                                     <span class="font-medium text-slate-700">ช่วงเช้า</span>
                                 </label>
                                 <label class="flex items-center gap-1.5 p-2 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-amber-50">
-                                    <input type="radio" name="shiftPeriod" value="ช่วงบ่าย" class="text-amber-600 focus:ring-amber-500">
+                                    <input type="radio" name="shiftPeriod" value="ช่วงบ่าย" onchange="syncCompensatePeriodFromShift(this.value)" class="text-amber-600 focus:ring-amber-500">
                                     <span class="font-medium text-slate-700">ช่วงบ่าย</span>
                                 </label>
                                 <label class="flex items-center gap-1.5 p-2 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-amber-50">
-                                    <input type="radio" name="shiftPeriod" value="กลางคืน" class="text-amber-600 focus:ring-amber-500">
+                                    <input type="radio" name="shiftPeriod" value="กลางคืน" onchange="syncCompensatePeriodFromShift(this.value)" class="text-amber-600 focus:ring-amber-500">
                                     <span class="font-medium text-slate-700">กลางคืน</span>
                                 </label>
                             </div>
@@ -9958,6 +9958,18 @@ function setCompensateDateDash() {
     }
 }
 
+function syncCompensatePeriodFromShift(periodVal) {
+    if (!periodVal) return;
+    const form = document.getElementById('form-shift-swap');
+    if (!form) return;
+    const checkedComp = form.querySelector('input[name="compensatePeriod"]:checked');
+    if (checkedComp && checkedComp.value === '-') return;
+    const compDateVal = (document.getElementById('swap-compensate-date')?.value || '').trim();
+    if (compDateVal === '-') return;
+    const targetComp = form.querySelector(`input[name="compensatePeriod"][value="${periodVal}"]`);
+    if (targetComp) targetComp.checked = true;
+}
+
 function saveShiftSwap(event) {
     if (event) {
         if (typeof event.preventDefault === 'function') event.preventDefault();
@@ -10728,7 +10740,9 @@ function sendActionToGoogleBackend(action, payload) {
                 (sw.compensateDate || '').replace(/[@|]/g, ' '),
                 (sw.compensatePeriod || '').replace(/[@|]/g, ' '),
                 (sw.reason || '').replace(/[@|]/g, ' '),
-                (sw.notes || '').replace(/[@|]/g, ' ')
+                (sw.notes || '').replace(/[@|]/g, ' '),
+                (sw.shiftPeriod || 'ช่วงเช้า').replace(/[@|]/g, ' '),
+                (sw.docDate || '').replace(/[@|]/g, ' ')
             ];
             const cleanPurpose = `[SWAP_DATA]${cleanParts.join('@@')}`;
 
@@ -12219,30 +12233,38 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
 
             let swapData = null;
             const strPurpose = String(b.purpose || '');
+            const cloudStartPeriod = String(b.startTime || b.starttime || '').trim();
+            const cloudEndPeriod = String(b.endTime || b.endtime || '').trim();
+            const cloudBooker = String(b.bookerName || b.bookername || '').trim();
+            const cloudReserved = String(b.reservedBy || b.reservedby || '').trim();
+            const cloudCreatedAt = b.createdAt || b.createdat || new Date().toISOString();
+
             if (strPurpose.startsWith('[SWAP_DATA]')) {
                 const parts = strPurpose.replace('[SWAP_DATA]', '').split('@@');
+                const parsedShiftPeriod = (parts[12] && parts[12].trim()) || cloudStartPeriod || 'ช่วงเช้า';
+                const parsedCompPeriod = (parts[9] && parts[9].trim()) || cloudEndPeriod || 'ช่วงเช้า';
                 swapData = {
                     id: strId,
                     docNo: parts[0] || (b.docNo || `คำขอ ${strId}`),
-                    docDate: parseGasDate(b.date) || new Date().toISOString().slice(0, 10),
+                    docDate: (parts[13] && parts[13].trim()) || parseGasDate(b.date) || new Date().toISOString().slice(0, 10),
                     subject: 'ขออนุมัติเปลี่ยนเวรยาม',
                     applicantPrefix: parts[1] || '',
-                    applicantName: parts[2] || String(b.bookerName || ''),
+                    applicantName: parts[2] || cloudBooker,
                     applicantPosition: parts[3] || '',
                     applicantDept: parts[4] || String(b.department || 'คณะวิทยาการจัดการ มหาวิทยาลัยนราธิวาสราชนครินทร์'),
                     substitutePrefix: parts[5] || '',
-                    substituteName: parts[6] || String(b.reservedBy || ''),
+                    substituteName: parts[6] || cloudReserved,
                     substitutePosition: parts[7] || '',
                     compensateDate: parts[8] || parseGasDate(b.date),
-                    compensatePeriod: parts[9] || String(b.endTime || 'ช่วงเช้า'),
+                    compensatePeriod: parsedCompPeriod,
                     reason: parts[10] || 'ขอเปลี่ยนเวรยาม',
                     notes: parts[11] || '',
                     shiftDate: parseGasDate(b.date),
-                    shiftPeriod: String(b.startTime || 'ช่วงเช้า'),
+                    shiftPeriod: parsedShiftPeriod,
                     phone: String(b.phone || ''),
                     applicantPhone: String(b.phone || ''),
                     status: (rawStatus === 'approved' || rawStatus === 'completed') ? 'approved' : (rawStatus === 'rejected' ? 'rejected' : 'pending'),
-                    createdAt: b.createdAt || new Date().toISOString()
+                    createdAt: cloudCreatedAt
                 };
             } else if (strPurpose.startsWith('{')) {
                 try {
@@ -12260,22 +12282,22 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
                     docDate: parseGasDate(b.date) || new Date().toISOString().slice(0, 10),
                     subject: 'ขออนุมัติเปลี่ยนเวรยาม',
                     applicantPrefix: '',
-                    applicantName: String(b.bookerName || b.reservedBy || ''),
+                    applicantName: cloudBooker || cloudReserved,
                     applicantPosition: '',
                     applicantPhone: String(b.phone || ''),
                     applicantDept: String(b.department || 'คณะวิทยาการจัดการ มหาวิทยาลัยนราธิวาสราชนครินทร์'),
                     shiftDate: parseGasDate(b.date),
-                    shiftPeriod: String(b.startTime || 'ช่วงเช้า'),
+                    shiftPeriod: cloudStartPeriod || 'ช่วงเช้า',
                     reason: 'ขอเปลี่ยนเวรยาม',
                     substitutePrefix: '',
-                    substituteName: String(b.reservedBy || ''),
+                    substituteName: cloudReserved,
                     substitutePosition: '',
                     substitutePhone: '',
                     compensateDate: parseGasDate(b.date),
-                    compensatePeriod: String(b.endTime || 'ช่วงเช้า'),
+                    compensatePeriod: cloudEndPeriod || 'ช่วงเช้า',
                     notes: '',
                     status: (rawStatus === 'approved' || rawStatus === 'completed') ? 'approved' : (rawStatus === 'rejected' ? 'rejected' : 'pending'),
-                    createdAt: b.createdAt || new Date().toISOString()
+                    createdAt: cloudCreatedAt
                 };
             }
             if (swapData && swapData.id) {
@@ -12288,12 +12310,12 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
                     swapData.status = existingLocal.status;
                     if (existingLocal.approval) swapData.approval = existingLocal.approval;
                 }
-                const existingExtracted = extractedSwaps.find(e => e.id === swapData.id);
-                if (existingExtracted) {
-                    if (existingExtracted.status !== 'approved' && swapData.status === 'approved') {
-                        existingExtracted.status = 'approved';
-                        if (swapData.approval) existingExtracted.approval = swapData.approval;
-                    }
+                const existingIdx = extractedSwaps.findIndex(e => e.id === swapData.id);
+                if (existingIdx !== -1) {
+                    const prev = extractedSwaps[existingIdx];
+                    const mergedStatus = (prev.status === 'approved' || swapData.status === 'approved') ? 'approved' : swapData.status;
+                    const mergedApproval = swapData.approval || prev.approval || null;
+                    extractedSwaps[existingIdx] = { ...prev, ...swapData, status: mergedStatus, approval: mergedApproval };
                 } else {
                     extractedSwaps.push(swapData);
                 }
@@ -12664,8 +12686,11 @@ function mapAndApplyCloudShiftSwaps(rawShiftSwaps) {
     // รักษาคำขอที่เพิ่งสร้างหรือเพิ่งได้รับการพิจารณาในเครื่องนี้
     (AppState.shiftSwaps || []).forEach(localSwap => {
         if (!deletedSwapIds.has(localSwap.id)) {
-            if (localSwap._localCreatedAt && (Date.now() - localSwap._localCreatedAt < 60000) && !cloudMap.has(localSwap.id)) {
-                cloudMap.set(localSwap.id, localSwap);
+            if (localSwap._localCreatedAt && (Date.now() - localSwap._localCreatedAt < 45000)) {
+                const cloudItem = cloudMap.get(localSwap.id);
+                const mergedStatus = (cloudItem && cloudItem.status === 'approved') ? 'approved' : localSwap.status;
+                const mergedApproval = (cloudItem && cloudItem.approval) ? cloudItem.approval : (localSwap.approval || null);
+                cloudMap.set(localSwap.id, { ...localSwap, status: mergedStatus, approval: mergedApproval });
             } else if (localSwap.status && localSwap.status !== 'pending' && cloudMap.has(localSwap.id)) {
                 const cloudItem = cloudMap.get(localSwap.id);
                 if (cloudItem.status === 'pending') {
