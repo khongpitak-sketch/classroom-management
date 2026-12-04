@@ -9665,6 +9665,29 @@ function handleShiftSwapSearch(query) {
     renderShiftSwaps();
 }
 
+function getLocalTodayIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function formatLocalTimeHHMM(dateVal) {
+    if (!dateVal) return '';
+    const str = String(dateVal).trim();
+    if (!str.includes('T') && !str.includes(':')) return '';
+    try {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+    } catch(e) {}
+    return '';
+}
+
 function formatThaiFullOfficialDate(dateInput) {
     if (!dateInput || String(dateInput).trim() === '-' || dateInput === 'undefined' || dateInput === 'null') {
         return { day: '-', month: '-', year: '-', full: '-' };
@@ -9821,7 +9844,7 @@ function renderShiftSwaps() {
                     <div class="font-bold text-slate-800">${swap.docNo || 'หนังสือภายใน'}</div>
                     <div class="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                         <i data-lucide="calendar" class="w-3 h-3"></i>
-                        <span>ยื่น: ${formatThaiDate(swap.docDate)}</span>
+                        <span>ยื่น: ${formatThaiDate(parseGasDate(swap.createdAt) || swap.docDate)}${formatLocalTimeHHMM(swap.createdAt) ? ` เวลา ${formatLocalTimeHHMM(swap.createdAt)} น.` : ''}</span>
                     </div>
                 </td>
                 <td class="p-3">
@@ -9911,7 +9934,7 @@ function openShiftSwapModal(id) {
     } else {
         if (titleEl) titleEl.textContent = 'หนังสือขออนุญาตเปลี่ยนเวรยาม';
         document.getElementById('shift-swap-id').value = '';
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayIso();
         setThaiDateInputValue('swap-doc-date', 'swap-doc-date-display', todayStr);
         const autoNo = `อว 0608.04/ว.${String((AppState.shiftSwaps || []).length + 1).padStart(3, '0')}`;
         document.getElementById('swap-doc-no').value = autoNo;
@@ -9981,9 +10004,15 @@ function saveShiftSwap(event) {
         const swapIdEl = document.getElementById('shift-swap-id');
         const swapId = swapIdEl ? swapIdEl.value.trim() : '';
 
-        let docDate = (document.getElementById('swap-doc-date')?.value || '').trim();
-        if (!docDate) {
-            docDate = parseThaiDateInputToIso(document.getElementById('swap-doc-date-display')?.value) || new Date().toISOString().slice(0, 10);
+        const submittedAtIso = new Date().toISOString();
+        const submittedDateIso = getLocalTodayIso();
+        let docDate = submittedDateIso;
+        if (swapId) {
+            const existingForDate = (AppState.shiftSwaps || []).find(s => s.id === swapId);
+            docDate = (existingForDate && existingForDate.createdAt ? parseGasDate(existingForDate.createdAt) : '')
+                || (document.getElementById('swap-doc-date')?.value || '').trim()
+                || parseThaiDateInputToIso(document.getElementById('swap-doc-date-display')?.value)
+                || submittedDateIso;
         }
         const docNo = (document.getElementById('swap-doc-no')?.value || '').trim() || `อว 0608.04/ว.${String((AppState.shiftSwaps || []).length + 1).padStart(3, '0')}`;
         const subject = 'ขออนุมัติเปลี่ยนเวรยาม';
@@ -10100,7 +10129,7 @@ function saveShiftSwap(event) {
                 compensatePeriod: compensatePeriod,
                 notes: notes,
                 status: 'pending',
-                createdAt: new Date().toISOString(),
+                createdAt: submittedAtIso,
                 approval: null,
                 _localCreatedAt: Date.now()
             };
@@ -10333,7 +10362,9 @@ function renderPrintShiftSwapContent(swap, isBlank) {
         approval: null
     };
 
-    const docDateInfo = isBlank ? { day: '.....', month: '........................', year: '...........', full: '............................................' } : formatThaiFullOfficialDate(data.docDate);
+    const submissionDateSource = (!isBlank && data.createdAt) ? (parseGasDate(data.createdAt) || data.docDate) : data.docDate;
+    const docDateInfo = isBlank ? { day: '.....', month: '........................', year: '...........', full: '............................................' } : formatThaiFullOfficialDate(submissionDateSource);
+    const docTimeStr = (!isBlank && data.createdAt) ? formatLocalTimeHHMM(data.createdAt) : '';
     const shiftDateInfo = isBlank ? { day: '.....', month: '........................', year: '...........', full: '............................................' } : formatThaiFullOfficialDate(data.shiftDate);
     const compDateInfo = isBlank ? { day: '.....', month: '........................', year: '...........', full: '............................................' } : formatThaiFullOfficialDate(data.compensateDate);
 
@@ -10399,6 +10430,7 @@ function renderPrintShiftSwapContent(swap, isBlank) {
                     วันที่ <span style="border-bottom: 1px dotted #000; padding: 0 4pt;">${docDateInfo.day}</span>
                     เดือน <span style="border-bottom: 1px dotted #000; padding: 0 6pt;">${docDateInfo.month}</span>
                     พ.ศ. <span style="border-bottom: 1px dotted #000; padding: 0 4pt;">${docDateInfo.year}</span>
+                    ${docTimeStr ? `&nbsp;เวลา <span style="border-bottom: 1px dotted #000; padding: 0 4pt;">${docTimeStr}</span> น.` : ''}
                 </div>
             </div>
 
@@ -12246,7 +12278,7 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
                 swapData = {
                     id: strId,
                     docNo: parts[0] || (b.docNo || `คำขอ ${strId}`),
-                    docDate: (parts[13] && parts[13].trim()) || parseGasDate(b.date) || new Date().toISOString().slice(0, 10),
+                    docDate: parseGasDate(cloudCreatedAt) || (parts[13] && parts[13].trim()) || getLocalTodayIso(),
                     subject: 'ขออนุมัติเปลี่ยนเวรยาม',
                     applicantPrefix: parts[1] || '',
                     applicantName: parts[2] || cloudBooker,
@@ -12279,7 +12311,7 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
                 swapData = {
                     id: strId,
                     docNo: docNo,
-                    docDate: parseGasDate(b.date) || new Date().toISOString().slice(0, 10),
+                    docDate: parseGasDate(cloudCreatedAt) || getLocalTodayIso(),
                     subject: 'ขออนุมัติเปลี่ยนเวรยาม',
                     applicantPrefix: '',
                     applicantName: cloudBooker || cloudReserved,
@@ -12315,7 +12347,9 @@ function mapAndApplyCloudBookings(rawBookings, rawMaintenance = null) {
                     const prev = extractedSwaps[existingIdx];
                     const mergedStatus = (prev.status === 'approved' || swapData.status === 'approved') ? 'approved' : swapData.status;
                     const mergedApproval = swapData.approval || prev.approval || null;
-                    extractedSwaps[existingIdx] = { ...prev, ...swapData, status: mergedStatus, approval: mergedApproval };
+                    const origCreatedAt = prev.createdAt || swapData.createdAt;
+                    const origDocDate = parseGasDate(origCreatedAt) || prev.docDate || swapData.docDate;
+                    extractedSwaps[existingIdx] = { ...prev, ...swapData, createdAt: origCreatedAt, docDate: origDocDate, status: mergedStatus, approval: mergedApproval };
                 } else {
                     extractedSwaps.push(swapData);
                 }
