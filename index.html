@@ -1159,6 +1159,10 @@ body {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="scrollToDutySchedules()" class="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-xl text-xs flex items-center gap-2 border border-indigo-200 transition">
+                        <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+                        <span>ตารางเวรรักษาการณ์</span>
+                    </button>
                     <button type="button" onclick="openPrintShiftSwapModal(null)" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs flex items-center gap-2 border border-slate-200 transition">
                         <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
                         <span>พิมพ์แบบฟอร์มเปล่า (A4)</span>
@@ -1210,6 +1214,31 @@ body {
                         <div class="text-xs text-slate-500 font-medium">ไม่อนุมัติ</div>
                         <div id="swap-stat-rejected" class="text-xl font-black text-rose-600">0</div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Duty Schedule Attachment Card (ตารางเวรรักษาการณ์กลางวันและกลางคืน) -->
+            <div id="duty-schedule-section" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-200 shrink-0">
+                            <i data-lucide="file-text" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">ตารางเวรรักษาการณ์กลางวันและกลางคืน</h4>
+                                <span id="duty-schedule-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">2 ไฟล์</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">เอกสารคำสั่งและตารางเวรแนบท้าย สำหรับตรวจสอบวัน-เวลาอยู่เวรก่อนยื่นขอเปลี่ยนเวร (Admin สามารถเพิ่ม ลบ หรือเปลี่ยนไฟล์ได้)</p>
+                        </div>
+                    </div>
+                    <div id="duty-schedule-admin-actions" class="flex flex-wrap items-center gap-2 shrink-0">
+                        <!-- Rendered dynamically based on Admin role -->
+                    </div>
+                </div>
+
+                <div id="duty-schedule-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- Rendered dynamically by renderDutySchedules() -->
                 </div>
             </div>
 
@@ -3317,6 +3346,125 @@ body {
             <!-- Official Document Container (Formatted for A4 Printing & Preview) -->
             <div id="print-shift-swap-content" class="bg-white text-black mx-auto p-6 sm:p-10 border border-slate-200 rounded-xl shadow-sm" style="font-family: 'TH Sarabun PSK', 'TH Sarabun New', 'Sarabun', sans-serif; font-size: 16pt; line-height: 1.25; max-width: 210mm; color: #000; box-sizing: border-box;">
                 <!-- Populated dynamically via renderPrintShiftSwapContent() -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: ADD / REPLACE DUTY SCHEDULE FILE (ADMIN) -->
+    <!-- ============================================== -->
+    <div id="modal-duty-schedule" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto my-auto animate-scale-up">
+            <div class="flex items-start justify-between pb-3.5 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-50 text-indigo-700 rounded-xl border border-indigo-200">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-duty-schedule-title" class="text-base font-black text-slate-800">แนบไฟล์ตารางเวรรักษาการณ์</h3>
+                        <p class="text-[11px] text-slate-500">สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) — รองรับไฟล์ PDF, JPG, PNG หรือแนบลิงก์</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-duty-schedule')" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-duty-schedule" onsubmit="saveDutySchedule(event); return false;" class="space-y-4 text-xs">
+                <input type="hidden" id="duty-schedule-id" value="">
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อไฟล์ / หัวข้อที่แสดง <span class="text-rose-500">*</span></label>
+                    <input type="text" id="duty-schedule-title" required placeholder="เช่น ตารางเวรรักษาการณ์กลางวัน" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">ประเภทเวร</label>
+                        <select id="duty-schedule-category" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
+                            <option value="day">เวรกลางวัน</option>
+                            <option value="night">เวรกลางคืน</option>
+                            <option value="other">ตารางเวรทั่วไป</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">รายละเอียด (เลขที่คำสั่ง / เดือน / เวลา)</label>
+                        <input type="text" id="duty-schedule-desc" placeholder="เช่น คำสั่งที่ 268/2569 • ต.ค. 2569 – ม.ค. 2570" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="dutySourceType" value="file" checked onchange="toggleDutyScheduleSource()" class="text-indigo-600 focus:ring-indigo-500">
+                            <span>อัปโหลดไฟล์จากเครื่อง (PDF / รูปภาพ)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="dutySourceType" value="url" onchange="toggleDutyScheduleSource()" class="text-indigo-600 focus:ring-indigo-500">
+                            <span>แนบลิงก์ไฟล์ (เช่น Google Drive / URL)</span>
+                        </label>
+                    </div>
+
+                    <div id="duty-source-file-box" class="space-y-2">
+                        <input type="file" id="duty-schedule-file-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                        <p id="duty-schedule-current-file" class="text-[11px] text-slate-500 hidden"></p>
+                    </div>
+
+                    <div id="duty-source-url-box" class="hidden space-y-1.5">
+                        <input type="url" id="duty-schedule-url-input" placeholder="https://drive.google.com/file/d/..." class="w-full p-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500">
+                        <p class="text-[11px] text-slate-400">วางลิงก์ไฟล์สาธารณะ (Google Drive, เว็บคณะ หรือลิงก์ตรงไปยังไฟล์ PDF) เพื่อให้ทุกอุปกรณ์เปิดดูได้ตรงกัน</p>
+                    </div>
+                </div>
+
+                <div class="p-2.5 bg-blue-50/70 border border-blue-200/70 rounded-xl text-[11px] text-blue-800 flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-blue-600"></i>
+                    <span>ไฟล์ที่อัปโหลดจากเครื่องจะถูกบันทึกไว้ในเบราว์เซอร์นี้ทันที (สูงสุด 15 MB/ไฟล์) หากต้องการเปลี่ยนไฟล์ให้ผู้ใช้งานทุกอุปกรณ์เห็นไฟล์ใหม่พร้อมกัน สามารถใช้แบบ <b>แนบลิงก์ Google Drive</b> หรืออัปเดตไฟล์ PDF ใน GitHub/Vercel ได้ครับ</span>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-duty-schedule')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="btn-save-duty-schedule" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>บันทึกไฟล์ตารางเวร</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: PREVIEW DUTY SCHEDULE PDF / IMAGE -->
+    <!-- ============================================== -->
+    <div id="modal-preview-duty-schedule" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-5 shadow-2xl border border-slate-100 h-[92vh] flex flex-col animate-scale-up">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 mb-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="preview-duty-icon-box" class="p-2 bg-indigo-50 text-indigo-700 rounded-xl border border-indigo-200 shrink-0">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="preview-duty-title" class="text-sm sm:text-base font-black text-slate-800 truncate">ตารางเวรรักษาการณ์</h3>
+                        <p id="preview-duty-desc" class="text-[11px] text-slate-500 truncate"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <a id="preview-duty-open-tab" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition flex items-center gap-1.5">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>เปิดแท็บใหม่</span>
+                    </a>
+                    <a id="preview-duty-download" href="#" download class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>ดาวน์โหลด</span>
+                    </a>
+                    <button type="button" onclick="closePreviewDutyScheduleModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="preview-duty-body" class="flex-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden flex items-center justify-center">
+                <!-- Embedded PDF or image -->
             </div>
         </div>
     </div>
@@ -9733,7 +9881,589 @@ function formatThaiFullOfficialDate(dateInput) {
     }
 }
 
+// ==============================================
+// DUTY SCHEDULE ATTACHMENTS (ตารางเวรรักษาการณ์กลางวันและกลางคืน)
+// ==============================================
+const DUTY_SCHEDULES_META_KEY = 'CMS_DUTY_SCHEDULES_META_V1';
+const DUTY_SCHEDULES_DB_NAME = 'CMS_DUTY_SCHEDULES_DB';
+const DUTY_SCHEDULES_STORE = 'files';
+
+const DEFAULT_DUTY_SCHEDULES = [
+    {
+        id: 'duty-day',
+        title: 'ตารางเวรรักษาการณ์กลางวัน',
+        description: 'คำสั่งที่ 268/2569 • ต.ค. 2569 – ม.ค. 2570 (06.00 – 18.00 น.)',
+        category: 'day',
+        sourceType: 'static',
+        fileUrl: 'assets/docs/duty-schedule-day.pdf',
+        fileName: 'ตารางเวรรักษาการณ์กลางวัน.pdf',
+        fileType: 'application/pdf',
+        fileSize: 163089,
+        pages: '5 หน้า',
+        isDefault: true,
+        updatedAt: '2026-10-02T12:58:13.000Z'
+    },
+    {
+        id: 'duty-night',
+        title: 'ตารางเวรรักษาการณ์กลางคืน',
+        description: 'คำสั่งที่ 273/2569 • พ.ย. 2569 – ม.ค. 2570 (18.00 – 06.00 น.)',
+        category: 'night',
+        sourceType: 'static',
+        fileUrl: 'assets/docs/duty-schedule-night.pdf',
+        fileName: 'ตารางเวรรักษาการณ์กลางคืน.pdf',
+        fileType: 'application/pdf',
+        fileSize: 131507,
+        pages: '4 หน้า',
+        isDefault: true,
+        updatedAt: '2026-10-02T13:00:04.000Z'
+    }
+];
+
+let dutySchedulesState = null;
+const dutyScheduleBlobUrlCache = new Map();
+
+function escapeDutyHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isSafeDutyUrl(url) {
+    if (!url) return false;
+    const s = String(url).trim();
+    if (s.startsWith('assets/') || s.startsWith('./assets/') || s.startsWith('/assets/')) return true;
+    try {
+        const parsed = new URL(s, window.location.href);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'blob:';
+    } catch (e) {
+        return false;
+    }
+}
+
+function formatDutyFileSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function openDutyScheduleDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('IndexedDB not supported'));
+            return;
+        }
+        const req = window.indexedDB.open(DUTY_SCHEDULES_DB_NAME, 1);
+        req.onupgradeneeded = function(e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DUTY_SCHEDULES_STORE)) {
+                db.createObjectStore(DUTY_SCHEDULES_STORE, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+}
+
+async function saveDutyBlobToIDB(id, blob) {
+    const db = await openDutyScheduleDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DUTY_SCHEDULES_STORE, 'readwrite');
+        tx.objectStore(DUTY_SCHEDULES_STORE).put({ id, blob, savedAt: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function getDutyBlobFromIDB(id) {
+    const db = await openDutyScheduleDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DUTY_SCHEDULES_STORE, 'readonly');
+        const req = tx.objectStore(DUTY_SCHEDULES_STORE).get(id);
+        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function deleteDutyBlobFromIDB(id) {
+    try {
+        const db = await openDutyScheduleDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(DUTY_SCHEDULES_STORE, 'readwrite');
+            tx.objectStore(DUTY_SCHEDULES_STORE).delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch (e) {}
+    if (dutyScheduleBlobUrlCache.has(id)) {
+        try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(id)); } catch (e) {}
+        dutyScheduleBlobUrlCache.delete(id);
+    }
+}
+
+function getDutySchedules() {
+    if (Array.isArray(dutySchedulesState)) return dutySchedulesState;
+    try {
+        const raw = localStorage.getItem(DUTY_SCHEDULES_META_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                dutySchedulesState = parsed;
+                return dutySchedulesState;
+            }
+        }
+    } catch (e) {}
+    dutySchedulesState = DEFAULT_DUTY_SCHEDULES.map(d => ({ ...d }));
+    return dutySchedulesState;
+}
+
+function persistDutySchedules(list) {
+    dutySchedulesState = Array.isArray(list) ? list : [];
+    safeStorageSet(DUTY_SCHEDULES_META_KEY, dutySchedulesState);
+}
+
+function hasDutyScheduleModifications() {
+    const list = getDutySchedules();
+    return DEFAULT_DUTY_SCHEDULES.some(def => {
+        const found = list.find(item => item.id === def.id);
+        return !found || found.sourceType !== 'static' || found.fileUrl !== def.fileUrl || found.title !== def.title;
+    });
+}
+
+function scrollToDutySchedules() {
+    const el = document.getElementById('duty-schedule-section');
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function renderDutySchedules() {
+    const listEl = document.getElementById('duty-schedule-list');
+    const adminActionsEl = document.getElementById('duty-schedule-admin-actions');
+    const countBadge = document.getElementById('duty-schedule-count-badge');
+    if (!listEl) return;
+
+    const list = getDutySchedules();
+    if (countBadge) {
+        countBadge.textContent = `${list.length} ไฟล์`;
+    }
+
+    if (adminActionsEl) {
+        if (AppState.isAdmin) {
+            const restoreBtn = hasDutyScheduleModifications() ? `
+                <button type="button" onclick="resetDefaultDutySchedules()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-[11px] flex items-center gap-1.5 border border-slate-200 transition" title="คืนค่าไฟล์ตารางเวรรักษาการณ์กลางวันและกลางคืนเริ่มต้น">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>คืนค่าไฟล์เริ่มต้น</span>
+                </button>
+            ` : '';
+            adminActionsEl.innerHTML = `
+                ${restoreBtn}
+                <button type="button" onclick="openDutyScheduleModal(null)" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-[11px] flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                    <span>+ แนบไฟล์ตารางเวร</span>
+                </button>
+            `;
+        } else {
+            adminActionsEl.innerHTML = '';
+        }
+    }
+
+    if (list.length === 0) {
+        listEl.innerHTML = `
+            <div class="col-span-full p-6 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-slate-400">
+                <i data-lucide="file-x" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+                <p class="text-xs font-semibold text-slate-600">ยังไม่มีไฟล์ตารางเวรแนบอยู่ในขณะนี้</p>
+                ${AppState.isAdmin ? '<p class="text-[11px] mt-1">คลิกปุ่ม "+ แนบไฟล์ตารางเวร" ด้านบน เพื่ออัปโหลดไฟล์ใหม่</p>' : ''}
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    listEl.innerHTML = list.map(item => {
+        const isDay = item.category === 'day';
+        const isNight = item.category === 'night';
+        const accentCard = isDay
+            ? 'border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-orange-50/30 hover:border-amber-300'
+            : (isNight
+                ? 'border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-slate-50/40 hover:border-indigo-300'
+                : 'border-slate-200 bg-slate-50/50 hover:border-slate-300');
+        const iconBox = isDay
+            ? 'bg-amber-100 text-amber-700 border-amber-200'
+            : (isNight
+                ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
+                : 'bg-slate-200 text-slate-700 border-slate-300');
+        const iconName = isDay ? 'sun' : (isNight ? 'moon' : 'file-text');
+        const catLabel = isDay ? 'กลางวัน' : (isNight ? 'กลางคืน' : 'ทั่วไป');
+        const catBadge = isDay
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : (isNight
+                ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                : 'bg-slate-100 text-slate-700 border-slate-200');
+
+        const isUrl = item.sourceType === 'url';
+        const fileMetaParts = [];
+        if (isUrl) {
+            fileMetaParts.push('ลิงก์ภายนอก');
+        } else if ((item.fileType || '').includes('pdf') || (item.fileName || '').toLowerCase().endsWith('.pdf')) {
+            fileMetaParts.push('PDF');
+        } else if ((item.fileType || '').startsWith('image/')) {
+            fileMetaParts.push('รูปภาพ');
+        } else {
+            fileMetaParts.push('ไฟล์แนบ');
+        }
+        if (item.pages) fileMetaParts.push(item.pages);
+        const sizeLabel = formatDutyFileSize(item.fileSize);
+        if (sizeLabel) fileMetaParts.push(sizeLabel);
+        if (item.sourceType === 'blob') fileMetaParts.push('อัปโหลดใหม่ในเครื่องนี้');
+
+        const safeId = escapeDutyHtml(item.id);
+        const safeTitle = escapeDutyHtml(item.title || 'ตารางเวรรักษาการณ์');
+        const safeDesc = escapeDutyHtml(item.description || '');
+        const safeMeta = escapeDutyHtml(fileMetaParts.join(' • '));
+
+        const adminBtns = AppState.isAdmin ? `
+            <button type="button" onclick="openDutyScheduleModal('${safeId}')" title="เปลี่ยนไฟล์ / แก้ไขรายละเอียด" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-blue-200 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>เปลี่ยนไฟล์</span>
+            </button>
+            <button type="button" onclick="deleteDutySchedule('${safeId}')" title="ลบไฟล์นี้" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>ลบ</span>
+            </button>
+        ` : '';
+
+        return `
+            <div class="p-4 rounded-2xl border shadow-xs transition flex flex-col justify-between gap-3 ${accentCard}">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 rounded-xl border shrink-0 ${iconBox}">
+                        <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm">${safeTitle}</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${catBadge}">${catLabel}</span>
+                        </div>
+                        ${safeDesc ? `<p class="text-[11px] text-slate-600 mt-0.5">${safeDesc}</p>` : ''}
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] text-slate-400 font-medium">
+                            <i data-lucide="paperclip" class="w-3 h-3"></i>
+                            <span>${safeMeta}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t border-slate-200/60">
+                    <button type="button" onclick="previewDutySchedule('${safeId}')" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-slate-200 transition shadow-2xs">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>เปิดดู</span>
+                    </button>
+                    <button type="button" onclick="downloadDutySchedule('${safeId}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition shadow-2xs">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>ดาวน์โหลด</span>
+                    </button>
+                    ${adminBtns}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function toggleDutyScheduleSource() {
+    const selected = document.querySelector('input[name="dutySourceType"]:checked')?.value || 'file';
+    const fileBox = document.getElementById('duty-source-file-box');
+    const urlBox = document.getElementById('duty-source-url-box');
+    if (fileBox) fileBox.classList.toggle('hidden', selected !== 'file');
+    if (urlBox) urlBox.classList.toggle('hidden', selected !== 'url');
+}
+
+function openDutyScheduleModal(id) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นในการเพิ่ม ลบ หรือเปลี่ยนไฟล์', 'warning');
+        return;
+    }
+    const modal = document.getElementById('modal-duty-schedule');
+    const form = document.getElementById('form-duty-schedule');
+    const titleHeader = document.getElementById('modal-duty-schedule-title');
+    const curFileEl = document.getElementById('duty-schedule-current-file');
+    if (!modal || !form) return;
+
+    form.reset();
+    document.getElementById('duty-schedule-id').value = '';
+    document.getElementById('duty-schedule-file-input').value = '';
+    document.getElementById('duty-schedule-url-input').value = '';
+
+    if (id) {
+        const item = getDutySchedules().find(s => s.id === id);
+        if (!item) return;
+        if (titleHeader) titleHeader.textContent = 'เปลี่ยนไฟล์ / แก้ไขตารางเวรรักษาการณ์';
+        document.getElementById('duty-schedule-id').value = item.id;
+        document.getElementById('duty-schedule-title').value = item.title || '';
+        document.getElementById('duty-schedule-category').value = item.category || 'other';
+        document.getElementById('duty-schedule-desc').value = item.description || '';
+
+        const srcType = item.sourceType === 'url' ? 'url' : 'file';
+        const radio = form.querySelector(`input[name="dutySourceType"][value="${srcType}"]`);
+        if (radio) radio.checked = true;
+        if (srcType === 'url') {
+            document.getElementById('duty-schedule-url-input').value = item.fileUrl || '';
+        }
+        if (curFileEl) {
+            curFileEl.textContent = `ไฟล์ปัจจุบัน: ${item.fileName || item.title} (เว้นว่างไว้หากต้องการแก้ไขเฉพาะชื่อหรือรายละเอียด)`;
+            curFileEl.classList.remove('hidden');
+        }
+    } else {
+        if (titleHeader) titleHeader.textContent = 'แนบไฟล์ตารางเวรรักษาการณ์ใหม่';
+        document.getElementById('duty-schedule-category').value = 'other';
+        const radio = form.querySelector('input[name="dutySourceType"][value="file"]');
+        if (radio) radio.checked = true;
+        if (curFileEl) {
+            curFileEl.textContent = '';
+            curFileEl.classList.add('hidden');
+        }
+    }
+
+    toggleDutyScheduleSource();
+    openModal('modal-duty-schedule');
+    if (window.lucide) lucide.createIcons();
+}
+
+async function saveDutySchedule(event) {
+    if (event) event.preventDefault();
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+
+    const editId = (document.getElementById('duty-schedule-id')?.value || '').trim();
+    const title = (document.getElementById('duty-schedule-title')?.value || '').trim();
+    const category = document.getElementById('duty-schedule-category')?.value || 'other';
+    const description = (document.getElementById('duty-schedule-desc')?.value || '').trim();
+    const sourceType = document.querySelector('input[name="dutySourceType"]:checked')?.value || 'file';
+    const fileInput = document.getElementById('duty-schedule-file-input');
+    const urlInput = document.getElementById('duty-schedule-url-input');
+
+    if (!title) {
+        showToast('กรุณาระบุชื่อไฟล์ / หัวข้อที่แสดง', 'warning');
+        document.getElementById('duty-schedule-title')?.focus();
+        return;
+    }
+
+    const list = [...getDutySchedules()];
+    const existingIdx = editId ? list.findIndex(s => s.id === editId) : -1;
+    const existing = existingIdx >= 0 ? list[existingIdx] : null;
+    const targetId = existing ? existing.id : `duty-${Date.now()}`;
+
+    const btn = document.getElementById('btn-save-duty-schedule');
+    if (btn) btn.disabled = true;
+
+    try {
+        let newRecord = existing ? { ...existing } : { id: targetId, isDefault: false };
+        newRecord.title = title;
+        newRecord.category = category;
+        newRecord.description = description;
+        newRecord.updatedAt = new Date().toISOString();
+
+        if (sourceType === 'url') {
+            const rawUrl = (urlInput?.value || '').trim();
+            if (!rawUrl || !isSafeDutyUrl(rawUrl) || !/^https?:\/\//i.test(rawUrl)) {
+                showToast('กรุณาระบุลิงก์ URL ที่ถูกต้อง (ขึ้นต้นด้วย https:// หรือ http://)', 'warning');
+                urlInput?.focus();
+                return;
+            }
+            if (existing && existing.sourceType === 'blob') {
+                await deleteDutyBlobFromIDB(existing.id);
+            }
+            newRecord.sourceType = 'url';
+            newRecord.fileUrl = rawUrl;
+            newRecord.fileName = `${title}.pdf`;
+            newRecord.fileType = 'text/url';
+            newRecord.fileSize = 0;
+            newRecord.pages = '';
+        } else {
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+            if (file) {
+                const maxBytes = 15 * 1024 * 1024;
+                if (file.size > maxBytes) {
+                    showToast('ไฟล์มีขนาดใหญ่เกิน 15 MB กรุณาลดขนาดไฟล์หรือใช้การแนบลิงก์ Google Drive', 'warning');
+                    return;
+                }
+                await saveDutyBlobToIDB(targetId, file);
+                if (dutyScheduleBlobUrlCache.has(targetId)) {
+                    try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(targetId)); } catch (e) {}
+                }
+                dutyScheduleBlobUrlCache.set(targetId, URL.createObjectURL(file));
+
+                newRecord.sourceType = 'blob';
+                newRecord.fileUrl = '';
+                newRecord.fileName = file.name || `${title}.pdf`;
+                newRecord.fileType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+                newRecord.fileSize = file.size;
+                newRecord.pages = '';
+            } else if (!existing) {
+                showToast('กรุณาเลือกไฟล์ PDF หรือรูปภาพที่ต้องการแนบ', 'warning');
+                return;
+            }
+        }
+
+        if (existingIdx >= 0) {
+            list[existingIdx] = newRecord;
+            showToast(`อัปเดต "${title}" เรียบร้อยแล้ว`, 'success');
+        } else {
+            list.push(newRecord);
+            showToast(`แนบไฟล์ "${title}" เรียบร้อยแล้ว`, 'success');
+        }
+
+        persistDutySchedules(list);
+        closeModal('modal-duty-schedule');
+        renderDutySchedules();
+    } catch (err) {
+        console.error('Save duty schedule error:', err);
+        showToast('เกิดข้อผิดพลาดในการบันทึกไฟล์ กรุณาลองใหม่อีกครั้ง', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function resolveDutyScheduleUrl(item) {
+    if (!item) return null;
+    if (item.sourceType === 'blob') {
+        if (dutyScheduleBlobUrlCache.has(item.id)) {
+            return dutyScheduleBlobUrlCache.get(item.id);
+        }
+        const blob = await getDutyBlobFromIDB(item.id);
+        if (!blob) return null;
+        const url = URL.createObjectURL(blob);
+        dutyScheduleBlobUrlCache.set(item.id, url);
+        return url;
+    }
+    return isSafeDutyUrl(item.fileUrl) ? item.fileUrl : null;
+}
+
+async function previewDutySchedule(id) {
+    const item = getDutySchedules().find(s => s.id === id);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ (Admin สามารถกด "เปลี่ยนไฟล์" เพื่ออัปโหลดใหม่ได้)', 'warning');
+        return;
+    }
+
+    const titleEl = document.getElementById('preview-duty-title');
+    const descEl = document.getElementById('preview-duty-desc');
+    const openTabEl = document.getElementById('preview-duty-open-tab');
+    const downloadEl = document.getElementById('preview-duty-download');
+    const bodyEl = document.getElementById('preview-duty-body');
+
+    if (titleEl) titleEl.textContent = item.title || 'ตารางเวรรักษาการณ์';
+    if (descEl) descEl.textContent = item.description || item.fileName || '';
+    if (openTabEl) openTabEl.href = url;
+    if (downloadEl) {
+        downloadEl.href = url;
+        downloadEl.setAttribute('download', item.fileName || `${item.title || 'duty-schedule'}.pdf`);
+    }
+
+    if (bodyEl) {
+        const isImg = (item.fileType || '').startsWith('image/');
+        const isExternal = item.sourceType === 'url';
+        if (isImg) {
+            bodyEl.innerHTML = `<img src="${escapeDutyHtml(url)}" alt="${escapeDutyHtml(item.title)}" class="max-h-full max-w-full object-contain p-2">`;
+        } else if (isExternal && !/\.pdf(\?|$)/i.test(url)) {
+            bodyEl.innerHTML = `
+                <div class="p-8 text-center space-y-3">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">
+                        <i data-lucide="external-link" class="w-7 h-7"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-sm">${escapeDutyHtml(item.title)}</h4>
+                    <p class="text-xs text-slate-500 max-w-md">ไฟล์นี้แนบเป็นลิงก์ภายนอก กรุณากดปุ่มด้านล่างเพื่อเปิดดูไฟล์ฉบับเต็มในแท็บใหม่</p>
+                    <a href="${escapeDutyHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>เปิดดูเอกสาร</span>
+                    </a>
+                </div>
+            `;
+        } else {
+            bodyEl.innerHTML = `<iframe src="${escapeDutyHtml(url)}" title="${escapeDutyHtml(item.title)}" class="w-full h-full border-0 bg-white"></iframe>`;
+        }
+    }
+
+    openModal('modal-preview-duty-schedule');
+    if (window.lucide) lucide.createIcons();
+}
+
+function closePreviewDutyScheduleModal() {
+    const bodyEl = document.getElementById('preview-duty-body');
+    if (bodyEl) bodyEl.innerHTML = '';
+    closeModal('modal-preview-duty-schedule');
+}
+
+async function downloadDutySchedule(id) {
+    const item = getDutySchedules().find(s => s.id === id);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ กรุณาติดต่อ Admin เพื่ออัปโหลดไฟล์ใหม่', 'warning');
+        return;
+    }
+
+    if (item.sourceType === 'url') {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.fileName || `${item.title || 'duty-schedule'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+async function deleteDutySchedule(id) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+    const list = getDutySchedules();
+    const item = list.find(s => s.id === id);
+    if (!item) return;
+
+    if (!confirm(`ยืนยันลบไฟล์ "${item.title}" ออกจากรายการหรือไม่?`)) {
+        return;
+    }
+
+    if (item.sourceType === 'blob') {
+        await deleteDutyBlobFromIDB(item.id);
+    }
+    const nextList = list.filter(s => s.id !== id);
+    persistDutySchedules(nextList);
+    renderDutySchedules();
+    showToast(`ลบไฟล์ "${item.title}" เรียบร้อยแล้ว`, 'info');
+}
+
+async function resetDefaultDutySchedules() {
+    if (!AppState.isAdmin) return;
+    if (!confirm('ยืนยันคืนค่าไฟล์ตารางเวรรักษาการณ์กลางวันและกลางคืนเริ่มต้น (คำสั่งที่ 268/2569 และ 273/2569) หรือไม่?')) {
+        return;
+    }
+    for (const def of DEFAULT_DUTY_SCHEDULES) {
+        await deleteDutyBlobFromIDB(def.id);
+    }
+    const currentCustoms = getDutySchedules().filter(s => !s.isDefault);
+    const restored = [...DEFAULT_DUTY_SCHEDULES.map(d => ({ ...d })), ...currentCustoms];
+    persistDutySchedules(restored);
+    renderDutySchedules();
+    showToast('คืนค่าไฟล์ตารางเวรเริ่มต้นเรียบร้อยแล้ว', 'success');
+}
+
 function renderShiftSwaps() {
+    renderDutySchedules();
     const tableBody = document.getElementById('shift-swap-table-body');
     if (!tableBody) return;
 
