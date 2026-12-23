@@ -2615,13 +2615,18 @@ body {
                     </label>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button type="button" onclick="printMaintenanceTicket(document.getElementById('edit-mnt-id').value)" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-xl text-xs transition flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ข้อมูล
+                    </button>
+                    <div class="flex items-center gap-2">
                     <button type="button" onclick="closeModal('modal-edit-maintenance')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
                         ยกเลิก
                     </button>
                     <button type="submit" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl text-xs shadow-md transition flex items-center gap-1.5">
                         <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูลการซ่อม
                     </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -9271,6 +9276,9 @@ function renderMaintenance() {
             </td>
             <td class="p-3 text-right">
                 <div class="flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="printMaintenanceTicket('${m.id}')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-semibold text-xs transition flex items-center gap-1" title="พิมพ์ข้อมูลแจ้งซ่อม">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์
+                    </button>
                     ${AppState.isAdmin ? `
                         ${m.status !== 'completed' ? `
                             <button onclick="resolveMaintenance('${m.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-xs transition flex items-center gap-1 shadow-2xs" title="บันทึกว่าซ่อมเสร็จแล้วและปรับห้องพร้อมใช้งาน">
@@ -9684,6 +9692,82 @@ function openEditMaintenanceModal(ticketId) {
 
     openModal('modal-edit-maintenance');
     lucide.createIcons();
+}
+
+function printMaintenanceTicket(ticketId) {
+    let ticket = AppState.maintenance.find(m => String(m.id) === String(ticketId));
+    if (!ticket) {
+        showToast('ไม่พบรายการแจ้งซ่อมนี้', 'warning');
+        return;
+    }
+    const editForm = document.getElementById('form-edit-maintenance');
+    const editingTicketId = document.getElementById('edit-mnt-id')?.value;
+    if (editForm && editingTicketId === String(ticketId)) {
+        ticket = {
+            ...ticket,
+            status: editForm.status.value,
+            priority: editForm.priority.value,
+            title: editForm.title.value,
+            details: editForm.details.value,
+            resolutionNotes: editForm.resolutionNotes.value
+        };
+    }
+
+    const escapePrintText = value => String(value ?? '-').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+    const statusLabels = { open: 'รอดำเนินการ', in_progress: 'กำลังซ่อม', completed: 'ซ่อมเสร็จสิ้น' };
+    const priorityLabels = { high: 'ด่วนมาก (High)', medium: 'ปานกลาง (Medium)', low: 'ทั่วไป (Low)' };
+    const attachmentIsImage = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(ticket.attachment || '');
+    const attachmentHtml = ticket.attachmentName
+        ? `<p><strong>ไฟล์แนบ:</strong> ${escapePrintText(ticket.attachmentName)}</p>${attachmentIsImage ? `<img class="evidence" src="${ticket.attachment}">` : ''}`
+        : '<p class="muted">ไม่มีไฟล์แนบ</p>';
+    const printWindow = window.open('', '_blank', 'width=900,height=720');
+    if (!printWindow) {
+        showToast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง', 'warning');
+        return;
+    }
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>ใบแจ้งซ่อม ${escapePrintText(ticket.id)}</title>
+<style>
+    @page { size: A4; margin: 18mm; }
+    * { box-sizing: border-box; }
+    body { color: #1e293b; font-family: Tahoma, Arial, sans-serif; font-size: 14px; line-height: 1.65; }
+    h1 { margin: 0; font-size: 22px; text-align: center; }
+    .subtitle { margin: 3px 0 24px; color: #64748b; text-align: center; }
+    .ticket-no { margin: 16px 0; color: #be123c; font-weight: 700; text-align: right; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; }
+    th, td { padding: 9px 11px; border: 1px solid #cbd5e1; vertical-align: top; }
+    th { width: 23%; background: #f1f5f9; text-align: left; }
+    h2 { margin: 20px 0 6px; font-size: 16px; }
+    .details { min-height: 72px; padding: 12px; border: 1px solid #cbd5e1; white-space: pre-wrap; }
+    .muted { color: #64748b; }
+    .evidence { display: block; max-width: 100%; max-height: 430px; margin-top: 12px; object-fit: contain; }
+    .signatures { display: flex; justify-content: space-around; gap: 30px; margin-top: 58px; text-align: center; }
+    .signature { width: 42%; border-top: 1px solid #475569; padding-top: 6px; }
+    @media print { .no-print { display: none; } }
+</style></head><body>
+    <h1>ใบแจ้งซ่อมและดูแลอุปกรณ์</h1>
+    <div class="subtitle">คณะวิทยาการจัดการ มหาวิทยาลัยนราธิวาสราชนครินทร์</div>
+    <div class="ticket-no">รหัสแจ้งซ่อม: ${escapePrintText(ticket.id)}</div>
+    <table>
+        <tr><th>ห้องที่แจ้งซ่อม</th><td>${escapePrintText(ticket.roomName || ticket.roomId)}</td></tr>
+        <tr><th>ผู้แจ้ง</th><td>${escapePrintText(ticket.reporter)}</td></tr>
+        <tr><th>วันที่แจ้ง</th><td>${escapePrintText(formatThaiDate(ticket.reportedDate))}</td></tr>
+        <tr><th>หมวดหมู่</th><td>${escapePrintText(ticket.categoryName || ticket.category)}</td></tr>
+        <tr><th>สถานะการซ่อม</th><td>${escapePrintText(statusLabels[ticket.status] || ticket.status)}</td></tr>
+        <tr><th>ความเร่งด่วน</th><td>${escapePrintText(priorityLabels[ticket.priority] || ticket.priority)}</td></tr>
+    </table>
+    <h2>หัวข้อปัญหาที่แจ้ง</h2><div class="details">${escapePrintText(ticket.title)}</div>
+    <h2>รายละเอียดอาการเสีย</h2><div class="details">${escapePrintText(ticket.details || 'ไม่มีรายละเอียดเพิ่มเติม')}</div>
+    <h2>บันทึกผลการซ่อม / หมายเหตุช่าง</h2><div class="details">${escapePrintText(ticket.resolutionNotes || 'ยังไม่มีบันทึกผลการซ่อม')}</div>
+    <h2>หลักฐานประกอบ</h2>${attachmentHtml}
+    <div class="signatures"><div class="signature">ผู้แจ้งซ่อม</div><div class="signature">ผู้ดำเนินการซ่อม</div></div>
+    <script>window.onload = () => setTimeout(() => window.print(), 250);<\/script>
+</body></html>`);
+    printWindow.document.close();
 }
 
 function handleEditMaintenanceSubmit(event) {
