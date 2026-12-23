@@ -9352,6 +9352,8 @@ function handleMaintenanceSubmit(event) {
     const setRoomMaintenance = form.setMaintenance.checked;
 
     const room = AppState.rooms.find(r => r.id === roomId);
+    const selectedRoomOption = form.roomId.options[form.roomId.selectedIndex];
+    const roomName = room ? room.name : (selectedRoomOption?.dataset.roomName || selectedRoomOption?.textContent.trim() || roomId);
 
     const attachment = AppState._tempMaintenanceAttachment ? AppState._tempMaintenanceAttachment.data : null;
     const attachmentName = AppState._tempMaintenanceAttachment ? AppState._tempMaintenanceAttachment.name : null;
@@ -9360,7 +9362,7 @@ function handleMaintenanceSubmit(event) {
     const newTicket = {
         id: `MNT-${Math.floor(100 + Math.random() * 900)}`,
         roomId: roomId,
-        roomName: room ? room.name : roomId,
+        roomName: roomName,
         reportedDate: new Date().toISOString().slice(0, 10),
         category: category,
         categoryName: catInfo.name,
@@ -9390,7 +9392,7 @@ function handleMaintenanceSubmit(event) {
     broadcastDataChange('ADD_MAINTENANCE', { ticket: newTicket });
     
     // Instant on-screen confirmation for user (no blocking alert/OK button)
-    showToast(`✅ แจ้งซ่อมอุปกรณ์เรียบร้อยแล้ว!<br><span class="text-[11px] text-slate-300">หมวดหมู่: <b>${catInfo.emoji} ${catInfo.name}</b> • รหัส: <b>${newTicket.id}</b><br>ห้อง: <b>${room ? room.name : roomId}</b> • ปัญหา: <b>${title}</b>${attachmentName ? `<br>📎 แนบไฟล์: <b>${attachmentName}</b>` : ''}<br>สถานะ: 🔴 รอดำเนินการ (ส่งข้อมูลถึง Admin ทันทีแล้ว)</span>`, 'success', 5500);
+    showToast(`✅ แจ้งซ่อมอุปกรณ์เรียบร้อยแล้ว!<br><span class="text-[11px] text-slate-300">หมวดหมู่: <b>${catInfo.emoji} ${catInfo.name}</b> • รหัส: <b>${newTicket.id}</b><br>ห้อง: <b>${roomName}</b> • ปัญหา: <b>${title}</b>${attachmentName ? `<br>📎 แนบไฟล์: <b>${attachmentName}</b>` : ''}<br>สถานะ: 🔴 รอดำเนินการ (ส่งข้อมูลถึง Admin ทันทีแล้ว)</span>`, 'success', 5500);
 
     // Sync to Google Sheets
     sendActionToGoogleBackend('addMaintenance', { ticket: newTicket });
@@ -12159,6 +12161,14 @@ function populateRoomOptions(selectElem, includeAll = false) {
         html += `<optgroup label="ห้องอื่นๆ (${remaining.length} ห้อง)">`;
         html += remaining.map(r => `<option value="${r.id}">🏢 ${r.name} (${r.capacity} ที่นั่ง)</option>`).join('');
         html += `</optgroup>`;
+    }
+
+    if (selectElem.id === 'maintenance-room-select') {
+        html += `<optgroup label="🏢 ห้องพักอาจารย์">
+            <option value="FACULTY-LOUNGE-2" data-room-name="ห้องพักอาจารย์ ชั้น 2">🏢 ห้องพักอาจารย์ ชั้น 2</option>
+            <option value="FACULTY-LOUNGE-3" data-room-name="ห้องพักอาจารย์ ชั้น 3">🏢 ห้องพักอาจารย์ ชั้น 3</option>
+            <option value="FACULTY-LOUNGE-4" data-room-name="ห้องพักอาจารย์ ชั้น 4">🏢 ห้องพักอาจารย์ ชั้น 4</option>
+        </optgroup>`;
     }
 
     selectElem.innerHTML = html;
