@@ -7766,7 +7766,7 @@ function renderTimetable() {
                         <tbody>
                             ${days.map(day => {
                                 const dayItems = roomSchedules.filter(s => s.dayIndex === day.index);
-                                const dayBookings = roomBookings.filter(b => getDayIndexFromDateStr(b.date) === day.index);
+                                const dayBookings = roomBookings.filter(b => b.status !== 'completed' && getDayIndexFromDateStr(b.date) === day.index);
 
                                 const morningItems = dayItems.filter(s => {
                                     const hour = parseInt(s.startTime.split(':')[0]);
@@ -7919,7 +7919,7 @@ function renderTimetable() {
 function renderScheduleListForDay(dayIndex) {
     const daySchedules = AppState.timetable.filter(s => s.dayIndex === dayIndex);
     const dayBookings = (AppState.bookings || []).filter(b => {
-        if (b.status === 'cancelled' || b.status === 'rejected') return false;
+        if (b.status === 'cancelled' || b.status === 'rejected' || b.status === 'completed') return false;
         return getDayIndexFromDateStr(b.date) === dayIndex;
     });
     
