@@ -3483,7 +3483,7 @@ const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxWOwznvFSG-Tf3
  * ภาคการศึกษา 2 / ปีการศึกษา 2569
  */
 
-const DATA_VERSION = "v37_shift_swap_blank_approval_boxes_2569";
+const DATA_VERSION = "v38_add_07004241_fri_morning_2569";
 const APP_VERSION = "2.10.0";
 
 const DEFAULT_ROOMS = [
@@ -5707,6 +5707,19 @@ const DEFAULT_TIMETABLE = [
         "instructor": "อาจารย์ ดร.สรัญณี อุเส็นยาง",
         "group": "กลุ่ม 01 (ชั้นปี 2 นวัตกรรมการจัดการภาครัฐและเอกชน)",
         "color": "teal"
+    },
+    {
+        "id": "TT-129",
+        "roomId": "R-305",
+        "day": "ศุกร์",
+        "dayIndex": 5,
+        "startTime": "08:20",
+        "endTime": "11:20",
+        "subject": "07-004-241 บัญชีพื้นฐานสำหรับผู้ประกอบการ (ทฤษฎี)",
+        "code": "07-004-241",
+        "instructor": "อ.เนตรวดี เพชรประดับ",
+        "group": "กลุ่ม 01 (ชั้นปี 1 IT)",
+        "color": "emerald"
     }
 ];
 
@@ -11790,6 +11803,14 @@ async function fetchDataFromGoogleSheets(silent = false) {
             } else {
                 AppState.timetable = DEFAULT_TIMETABLE;
             }
+            if (!AppState.timetable.some(t => t.id === 'TT-129')) {
+                let deletedTtIds = [];
+                try { deletedTtIds = JSON.parse(localStorage.getItem('CMS_DELETED_TIMETABLE_IDS') || '[]'); } catch (e) {}
+                if (!deletedTtIds.includes('TT-129')) {
+                    const defTt129 = DEFAULT_TIMETABLE.find(t => t.id === 'TT-129');
+                    if (defTt129) AppState.timetable.push(defTt129);
+                }
+            }
             if (json.data.bookings || json.data.maintenance) {
                 const cleanCloudBk = (json.data.bookings && Array.isArray(json.data.bookings))
                     ? json.data.bookings.filter(b => b.id !== 'BK-1001' && b.id !== 'BK-1002' && b.id !== 'BK-1003')
@@ -13964,6 +13985,13 @@ function deleteTimetable(timetableId) {
 
     if (confirm(`🗑️ ยืนยันการลบคาบเรียน "${item.subject}" (วัน${item.day} ${item.startTime}-${item.endTime} น.) ออกจากตารางเรียนใช่หรือไม่?`)) {
         AppState.timetable = AppState.timetable.filter(s => s.id !== timetableId);
+        try {
+            const deletedTtIds = JSON.parse(localStorage.getItem('CMS_DELETED_TIMETABLE_IDS') || '[]');
+            if (!deletedTtIds.includes(timetableId)) {
+                deletedTtIds.push(timetableId);
+                localStorage.setItem('CMS_DELETED_TIMETABLE_IDS', JSON.stringify(deletedTtIds));
+            }
+        } catch (e) {}
         saveData();
         renderTimetable();
         showToast(`ลบคาบเรียน ${item.subject.split(' ')[0]} เรียบร้อยแล้ว`, 'success');

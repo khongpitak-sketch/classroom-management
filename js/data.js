@@ -7,7 +7,7 @@ const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxWOwznvFSG-Tf3
  * ภาคการศึกษา 2 / ปีการศึกษา 2569
  */
 
-const DATA_VERSION = "v36_mil_both_15_and_40_seats_2569";
+const DATA_VERSION = "v38_add_07004241_fri_morning_2569";
 const APP_VERSION = "2.10.0";
 
 const DEFAULT_ROOMS = [
@@ -2231,6 +2231,19 @@ const DEFAULT_TIMETABLE = [
         "instructor": "อาจารย์ ดร.สรัญณี อุเส็นยาง",
         "group": "กลุ่ม 01 (ชั้นปี 2 นวัตกรรมการจัดการภาครัฐและเอกชน)",
         "color": "teal"
+    },
+    {
+        "id": "TT-129",
+        "roomId": "R-305",
+        "day": "ศุกร์",
+        "dayIndex": 5,
+        "startTime": "08:20",
+        "endTime": "11:20",
+        "subject": "07-004-241 บัญชีพื้นฐานสำหรับผู้ประกอบการ (ทฤษฎี)",
+        "code": "07-004-241",
+        "instructor": "อ.เนตรวดี เพชรประดับ",
+        "group": "กลุ่ม 01 (ชั้นปี 1 IT)",
+        "color": "emerald"
     }
 ];
 
