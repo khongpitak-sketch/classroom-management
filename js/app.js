@@ -1398,6 +1398,7 @@ function renderRoomBookingsList(room, roomBookings) {
                             <th class="p-3 text-left font-semibold">วันที่และเวลา</th>
                             <th class="p-3 text-left font-semibold">ผู้ขอจอง / หน่วยงาน</th>
                             <th class="p-3 text-center font-semibold">สถานะ</th>
+                            <th class="p-3 text-center font-semibold whitespace-nowrap">สถานะการใช้งาน</th>
                             <th class="p-3 text-right font-semibold">การจัดการ</th>
                         </tr>
                     </thead>
@@ -1427,8 +1428,11 @@ function renderRoomBookingsList(room, roomBookings) {
                                     </div>
                                     <div class="text-slate-500 text-[11px] mt-0.5">${b.department || '-'}</div>
                                 </td>
-                                <td class="p-3 text-center">
+                                <td class="p-3 text-center whitespace-nowrap">
                                     ${getBookingStatusBadge(b.status)}
+                                </td>
+                                <td class="p-3 text-center whitespace-nowrap">
+                                    ${getBookingUsageBadge(b)}
                                 </td>
                                 <td class="p-3 text-right">
                                     <div class="flex items-center justify-end gap-1.5">
@@ -1442,7 +1446,7 @@ function renderRoomBookingsList(room, roomBookings) {
                                                 </button>
                                             ` : ''}
                                             ${b.status === 'approved' ? `
-                                                <button onclick="completeBooking('${b.id}')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs transition" title="คลิกเพื่อสิ้นสุดการจอง">
+                                                <button onclick="completeBooking('${b.id}')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shadow-xs transition" title="คลิกเพื่อสิ้นสุดการจอง">
                                                     <i data-lucide="check-check" class="w-3.5 h-3.5 text-blue-400"></i> สิ้นสุดการจอง
                                                 </button>
                                             ` : ''}
@@ -1942,6 +1946,9 @@ function renderBookings() {
             } else if (field === 'status') {
                 valA = String(a.status || '');
                 valB = String(b.status || '');
+            } else if (field === 'usageStatus') {
+                valA = String(getBookingUsageStatus(a).rank);
+                valB = String(getBookingUsageStatus(b).rank);
             }
 
             const cleanA = valA.replace(/,/g, '').trim();
@@ -1968,7 +1975,7 @@ function renderBookings() {
     }
 
     // อัปเดตไอคอนบนหัวตาราง (Sort UI Indicator)
-    ['id', 'roomName', 'date', 'subject', 'bookerName', 'status'].forEach(col => {
+    ['id', 'roomName', 'date', 'subject', 'bookerName', 'status', 'usageStatus'].forEach(col => {
         const iconElem = document.getElementById(`booking-sort-icon-${col}`);
         const thElem = iconElem ? iconElem.closest('th') : null;
         if (iconElem) {
@@ -2001,7 +2008,7 @@ function renderBookings() {
     if (totalRecords === 0) {
         listContainer.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center py-12 text-slate-400">
+                <td colspan="8" class="text-center py-12 text-slate-400">
                     <i data-lucide="calendar-x" class="w-12 h-12 mx-auto mb-2 opacity-40"></i>
                     <p class="font-medium">ไม่พบรายการจองห้องในหมวดหมู่นี้</p>
                     <p class="text-[11px] text-slate-400 mt-1">ทุกคนสามารถกดปุ่ม "+ จองห้องเรียน" ด้านบนเพื่อขอใช้ห้องได้ทันที</p>
@@ -2097,8 +2104,11 @@ function renderBookings() {
                 </div>
                 <div class="text-slate-500 text-[11px] mt-0.5">${bk.department}</div>
             </td>
-            <td class="p-3">
+            <td class="p-3 whitespace-nowrap">
                 ${getBookingStatusBadge(bk.status)}
+            </td>
+            <td class="p-3 text-center whitespace-nowrap">
+                ${getBookingUsageBadge(bk)}
             </td>
             <td class="p-3 text-right">
                 <div class="flex items-center justify-end gap-1.5">
@@ -2112,7 +2122,7 @@ function renderBookings() {
                             </button>
                         ` : ''}
                         ${bk.status === 'approved' ? `
-                            <button onclick="completeBooking('${bk.id}')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs transition" title="คลิกเมื่อสิ้นสุดการจอง">
+                            <button onclick="completeBooking('${bk.id}')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shadow-xs transition" title="คลิกเมื่อสิ้นสุดการจอง">
                                 <i data-lucide="check-check" class="w-3.5 h-3.5 text-blue-400"></i> สิ้นสุดการจอง
                             </button>
                         ` : ''}
@@ -4022,16 +4032,62 @@ function getStatusBadge(status) {
 function getBookingStatusBadge(status) {
     switch (status) {
         case 'approved':
-            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> อนุมัติแล้ว</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 inline-flex items-center gap-1 whitespace-nowrap"><i data-lucide="check" class="w-3 h-3"></i> อนุมัติแล้ว</span>`;
         case 'completed':
-            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1"><i data-lucide="check-check" class="w-3.5 h-3.5 text-blue-600"></i> สิ้นสุดการจอง</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 inline-flex items-center gap-1 whitespace-nowrap"><i data-lucide="check-check" class="w-3.5 h-3.5 text-blue-600"></i> สิ้นสุดการจอง</span>`;
         case 'pending':
-            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> รออนุมัติ</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 inline-flex items-center gap-1 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3"></i> รออนุมัติ</span>`;
         case 'cancelled':
         case 'rejected':
-            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 flex items-center gap-1"><i data-lucide="x" class="w-3 h-3"></i> ${status === 'rejected' ? 'ปฏิเสธ' : 'ยกเลิกแล้ว'}</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 inline-flex items-center gap-1 whitespace-nowrap"><i data-lucide="x" class="w-3 h-3"></i> ${status === 'rejected' ? 'ปฏิเสธ' : 'ยกเลิกแล้ว'}</span>`;
         default:
-            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${status}</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">${status}</span>`;
+    }
+}
+
+function getBookingUsageStatus(bk) {
+    if (!bk) return { key: 'unknown', label: '-', rank: 9 };
+    if (bk.status === 'completed') return { key: 'ended', label: 'สิ้นสุดแล้ว', rank: 5 };
+    if (bk.status === 'cancelled' || bk.status === 'rejected') return { key: 'cancelled', label: 'ยกเลิกแล้ว', rank: 6 };
+    if (bk.status === 'pending') return { key: 'pending', label: 'รออนุมัติ', rank: 4 };
+
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const currentHourMin = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const normTime = (t) => {
+        if (!t) return '';
+        const m = String(t).trim().match(/(\d{1,2}):(\d{2})/);
+        return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+    };
+    const dateStr = String(bk.date || '').trim().slice(0, 10);
+    const start = normTime(bk.startTime);
+    const end = normTime(bk.endTime);
+
+    if (!dateStr) return { key: 'upcoming', label: 'รอถึงเวลา', rank: 2 };
+    if (dateStr < todayStr) return { key: 'overdue', label: 'เลยเวลาแล้ว', rank: 3 };
+    if (dateStr > todayStr) return { key: 'upcoming', label: 'รอถึงเวลา', rank: 2 };
+    if (start && currentHourMin < start) return { key: 'upcoming', label: 'รอถึงเวลา', rank: 2 };
+    if (end && currentHourMin >= end) return { key: 'overdue', label: 'เลยเวลาแล้ว', rank: 3 };
+    return { key: 'in_use', label: 'ใช้งานอยู่', rank: 1 };
+}
+
+function getBookingUsageBadge(bk) {
+    const info = getBookingUsageStatus(bk);
+    switch (info.key) {
+        case 'in_use':
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 border border-sky-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>ใช้งานอยู่</span>`;
+        case 'upcoming':
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3"></i>รอถึงเวลา</span>`;
+        case 'overdue':
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-700 border border-orange-200 whitespace-nowrap"><i data-lucide="alert-circle" class="w-3 h-3"></i>เลยเวลาแล้ว</span>`;
+        case 'ended':
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap"><i data-lucide="flag" class="w-3 h-3"></i>สิ้นสุดแล้ว</span>`;
+        case 'pending':
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3"></i>รออนุมัติ</span>`;
+        case 'cancelled':
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><i data-lucide="x-circle" class="w-3 h-3"></i>ยกเลิกแล้ว</span>`;
+        default:
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 whitespace-nowrap">${info.label}</span>`;
     }
 }
 
