@@ -10059,13 +10059,36 @@ function getDutySchedules() {
             if (Array.isArray(parsed)) {
                 dutySchedulesState = parsed;
                 try {
+                    let mutated = false;
                     if (localStorage.getItem('CMS_DUTY_SWAP_SEEDED_V1') !== 'true') {
                         const defSwap = DEFAULT_DUTY_SCHEDULES.find(d => d.id === 'duty-swap-form');
                         if (defSwap && !dutySchedulesState.some(item => item.id === 'duty-swap-form')) {
                             dutySchedulesState.push({ ...defSwap });
-                            safeStorageSet(DUTY_SCHEDULES_META_KEY, dutySchedulesState);
+                            mutated = true;
                         }
                         localStorage.setItem('CMS_DUTY_SWAP_SEEDED_V1', 'true');
+                    }
+                    if (localStorage.getItem('CMS_DUTY_SWAP_DEDUP_V1') !== 'true') {
+                        const hasRealSwapWithFile = dutySchedulesState.some(item => item.category === 'swap' && (item.sourceType === 'blob' || !!item.fileUrl));
+                        const isStraySwapCard = (item) => {
+                            if (!item || item.category === 'swap') return false;
+                            if (item.id === 'duty-day' || item.id === 'duty-night') return false;
+                            return item.id === 'duty-swap-form'
+                                || String(item.title || '').trim() === 'ไฟล์ใบเปลี่ยนเวร'
+                                || String(item.description || '').includes('แนบไฟล์สแกนหรือแบบฟอร์มใบเปลี่ยนเวร');
+                        };
+                        if (dutySchedulesState.some(isStraySwapCard)) {
+                            if (hasRealSwapWithFile) {
+                                dutySchedulesState = dutySchedulesState.filter(item => !isStraySwapCard(item));
+                            } else {
+                                dutySchedulesState = dutySchedulesState.map(item => isStraySwapCard(item) ? { ...item, category: 'swap' } : item);
+                            }
+                            mutated = true;
+                        }
+                        localStorage.setItem('CMS_DUTY_SWAP_DEDUP_V1', 'true');
+                    }
+                    if (mutated) {
+                        safeStorageSet(DUTY_SCHEDULES_META_KEY, dutySchedulesState);
                     }
                 } catch (e) {}
                 return dutySchedulesState;
@@ -10360,7 +10383,12 @@ function openDutyScheduleModal(id, defaultCategory) {
         if (multiHintEl) multiHintEl.classList.add('hidden');
         document.getElementById('duty-schedule-id').value = item.id;
         document.getElementById('duty-schedule-title').value = item.title || '';
-        document.getElementById('duty-schedule-category').value = item.category || 'other';
+        const catSel = document.getElementById('duty-schedule-category');
+        const desiredCat = item.category || (item.id === 'duty-swap-form' ? 'swap' : 'other');
+        if (catSel) {
+            catSel.value = desiredCat;
+            if (catSel.value !== desiredCat) catSel.value = 'other';
+        }
         document.getElementById('duty-schedule-desc').value = item.description || '';
 
         const srcType = item.sourceType === 'url' ? 'url' : 'file';
