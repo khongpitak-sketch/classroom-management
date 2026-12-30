@@ -1284,7 +1284,6 @@ body {
                                 <th class="p-3">ผู้ขอเปลี่ยนเวร & ผลัดเดิม</th>
                                 <th class="p-3">ผู้รับเปลี่ยนเวร (มาแทน)</th>
                                 <th class="p-3">วันที่มาอยู่แทนชดเชย</th>
-                                <th class="p-3">เหตุผลความจำเป็น</th>
                                 <th class="p-3 text-center">สถานะ</th>
                                 <th class="p-3 min-w-[190px]">ไฟล์ใบเปลี่ยนเวร</th>
                                 <th class="p-3 text-right min-w-[190px]">จัดการ / พิมพ์</th>
@@ -11021,7 +11020,7 @@ function renderShiftSwaps() {
     if (filtered.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="9" class="p-8 text-center text-slate-400">
+                <td colspan="8" class="p-8 text-center text-slate-400">
                     <div class="flex flex-col items-center justify-center gap-2">
                         <div class="p-3 bg-amber-50 rounded-2xl text-amber-500">
                             <i data-lucide="calendar-sync" class="w-8 h-8"></i>
@@ -11098,14 +11097,6 @@ function renderShiftSwaps() {
                         <i data-lucide="clock" class="w-3 h-3 text-blue-600"></i>
                         <span>${(!swap.compensateDate || swap.compensateDate === '-') ? '-' : `${formatThaiDate(swap.compensateDate)} (${swap.compensatePeriod || '-'})`}</span>
                     </div>
-                </td>
-                <td class="p-3 max-w-[200px]">
-                    <div class="text-slate-700 truncate" title="${swap.reason || ''}">${swap.reason || '-'}</div>
-                    ${swap.approval && swap.approval.deanNotes ? `
-                        <div class="text-[10px] text-slate-500 mt-1 truncate" title="ความเห็นคณบดี: ${swap.approval.deanNotes}">
-                            <span class="font-semibold text-slate-600">คณบดี:</span> ${swap.approval.deanNotes}
-                        </div>
-                    ` : ''}
                 </td>
                 <td class="p-3 text-center">
                     ${statusBadge}
