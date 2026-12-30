@@ -1248,6 +1248,31 @@ body {
                 </div>
             </div>
 
+            <!-- Shift Swap Document Attachment Card (ไฟล์ใบเปลี่ยนเวร) -->
+            <div id="swap-doc-section" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl border border-amber-200 shrink-0">
+                            <i data-lucide="paperclip" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">ไฟล์ใบเปลี่ยนเวร</h4>
+                                <span id="swap-doc-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">0 ไฟล์</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">แนบไฟล์สแกนใบเปลี่ยนเวรหรือเอกสารที่เกี่ยวข้อง (Admin สามารถเพิ่ม ลบ หรือเปลี่ยนไฟล์ได้)</p>
+                        </div>
+                    </div>
+                    <div id="swap-doc-admin-actions" class="flex flex-wrap items-center gap-2 shrink-0">
+                        <!-- Rendered dynamically based on Admin role -->
+                    </div>
+                </div>
+
+                <div id="swap-doc-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- Rendered dynamically by renderSwapDocs() -->
+                </div>
+            </div>
+
             <!-- Table & Filter Card -->
             <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -3434,6 +3459,80 @@ body {
                     <button type="submit" id="btn-save-duty-schedule" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center gap-1.5">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         <span>บันทึกไฟล์ตารางเวร</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: ADD / REPLACE SHIFT SWAP DOCUMENT FILE (ADMIN) -->
+    <!-- ============================================== -->
+    <div id="modal-swap-doc" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto my-auto animate-scale-up">
+            <div class="flex items-start justify-between pb-3.5 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-amber-50 text-amber-700 rounded-xl border border-amber-200">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-swap-doc-title" class="text-base font-black text-slate-800">แนบไฟล์ใบเปลี่ยนเวร</h3>
+                        <p class="text-[11px] text-slate-500">สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) — รองรับไฟล์ PDF, JPG, PNG หรือแนบลิงก์</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-swap-doc')" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-swap-doc" onsubmit="saveSwapDoc(event); return false;" class="space-y-4 text-xs">
+                <input type="hidden" id="swap-doc-id" value="">
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อไฟล์ / หัวข้อที่แสดง <span class="text-rose-500">*</span></label>
+                    <input type="text" id="swap-doc-title" required placeholder="เช่น ใบเปลี่ยนเวร นายสมชาย (15 ธ.ค. 2569)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">รายละเอียด (ผู้ขอ / ผู้รับเปลี่ยน / วันที่)</label>
+                    <input type="text" id="swap-doc-desc" placeholder="เช่น เปลี่ยนเวรช่วงเช้าแทนกัน • ลงนามเรียบร้อยแล้ว" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="swapDocSourceType" value="file" checked onchange="toggleSwapDocSource()" class="text-amber-600 focus:ring-amber-500">
+                            <span>อัปโหลดไฟล์จากเครื่อง (PDF / รูปภาพ)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="swapDocSourceType" value="url" onchange="toggleSwapDocSource()" class="text-amber-600 focus:ring-amber-500">
+                            <span>แนบลิงก์ไฟล์ (เช่น Google Drive / URL)</span>
+                        </label>
+                    </div>
+
+                    <div id="swap-doc-source-file-box" class="space-y-2">
+                        <input type="file" id="swap-doc-file-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer">
+                        <p id="swap-doc-current-file" class="text-[11px] text-slate-500 hidden"></p>
+                    </div>
+
+                    <div id="swap-doc-source-url-box" class="hidden space-y-1.5">
+                        <input type="url" id="swap-doc-url-input" placeholder="https://drive.google.com/file/d/..." class="w-full p-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500">
+                        <p class="text-[11px] text-slate-400">วางลิงก์ไฟล์สาธารณะ (Google Drive, เว็บคณะ หรือลิงก์ตรงไปยังไฟล์ PDF) เพื่อให้ทุกอุปกรณ์เปิดดูได้ตรงกัน</p>
+                    </div>
+                </div>
+
+                <div class="p-2.5 bg-blue-50/70 border border-blue-200/70 rounded-xl text-[11px] text-blue-800 flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-blue-600"></i>
+                    <span>ไฟล์ที่อัปโหลดจากเครื่องจะถูกบันทึกไว้ในเบราว์เซอร์นี้ทันที (สูงสุด 15 MB/ไฟล์) หากต้องการให้ผู้ใช้งานทุกอุปกรณ์เปิดดูไฟล์พร้อมกัน แนะนำให้ใช้แบบ <b>แนบลิงก์ Google Drive</b> ครับ</span>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-swap-doc')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="btn-save-swap-doc" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-md shadow-amber-200 transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>บันทึกไฟล์ใบเปลี่ยนเวร</span>
                     </button>
                 </div>
             </form>
@@ -10491,8 +10590,388 @@ async function resetDefaultDutySchedules() {
     showToast('คืนค่าไฟล์ตารางเวรเริ่มต้นเรียบร้อยแล้ว', 'success');
 }
 
+// =========================================================================
+// SHIFT SWAP DOCUMENT ATTACHMENTS (ไฟล์ใบเปลี่ยนเวร)
+// =========================================================================
+const SWAP_DOCS_META_KEY = 'CMS_SHIFT_SWAP_DOCS_V1';
+let swapDocsState = null;
+
+function getSwapDocs() {
+    if (Array.isArray(swapDocsState)) return swapDocsState;
+    try {
+        const raw = localStorage.getItem(SWAP_DOCS_META_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                swapDocsState = parsed;
+                return swapDocsState;
+            }
+        }
+    } catch (e) {}
+    swapDocsState = [];
+    return swapDocsState;
+}
+
+function persistSwapDocs(list) {
+    swapDocsState = Array.isArray(list) ? list : [];
+    safeStorageSet(SWAP_DOCS_META_KEY, swapDocsState);
+}
+
+function renderSwapDocs() {
+    const listEl = document.getElementById('swap-doc-list');
+    const adminActionsEl = document.getElementById('swap-doc-admin-actions');
+    const countBadge = document.getElementById('swap-doc-count-badge');
+    if (!listEl) return;
+
+    const list = getSwapDocs();
+    if (countBadge) {
+        countBadge.textContent = `${list.length} ไฟล์`;
+    }
+
+    if (adminActionsEl) {
+        if (AppState.isAdmin) {
+            adminActionsEl.innerHTML = `
+                <button type="button" onclick="openSwapDocModal(null)" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-[11px] flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                    <span>+ แนบไฟล์ใบเปลี่ยนเวร</span>
+                </button>
+            `;
+        } else {
+            adminActionsEl.innerHTML = '';
+        }
+    }
+
+    if (list.length === 0) {
+        listEl.innerHTML = `
+            <div class="col-span-full p-6 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-slate-400">
+                <i data-lucide="file-plus" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+                <p class="text-xs font-semibold text-slate-600">ยังไม่มีไฟล์ใบเปลี่ยนเวรแนบอยู่ในขณะนี้</p>
+                ${AppState.isAdmin ? '<p class="text-[11px] mt-1">คลิกปุ่ม "+ แนบไฟล์ใบเปลี่ยนเวร" ด้านบน เพื่ออัปโหลดไฟล์ใหม่</p>' : ''}
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    listEl.innerHTML = list.map(item => {
+        const isUrl = item.sourceType === 'url';
+        const isImg = (item.fileType || '').startsWith('image/');
+        const fileMetaParts = [];
+        if (isUrl) {
+            fileMetaParts.push('ลิงก์ภายนอก');
+        } else if ((item.fileType || '').includes('pdf') || (item.fileName || '').toLowerCase().endsWith('.pdf')) {
+            fileMetaParts.push('PDF');
+        } else if (isImg) {
+            fileMetaParts.push('รูปภาพ');
+        } else {
+            fileMetaParts.push('ไฟล์แนบ');
+        }
+        const sizeLabel = formatDutyFileSize(item.fileSize);
+        if (sizeLabel) fileMetaParts.push(sizeLabel);
+        if (item.sourceType === 'blob') fileMetaParts.push('อัปโหลดในเครื่องนี้');
+
+        const safeId = escapeDutyHtml(item.id);
+        const safeTitle = escapeDutyHtml(item.title || 'ใบเปลี่ยนเวร');
+        const safeDesc = escapeDutyHtml(item.description || '');
+        const safeMeta = escapeDutyHtml(fileMetaParts.join(' • '));
+
+        const adminBtns = AppState.isAdmin ? `
+            <button type="button" onclick="openSwapDocModal('${safeId}')" title="เปลี่ยนไฟล์ / แก้ไขรายละเอียด" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-blue-200 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>เปลี่ยนไฟล์</span>
+            </button>
+            <button type="button" onclick="deleteSwapDoc('${safeId}')" title="ลบไฟล์นี้" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>ลบ</span>
+            </button>
+        ` : '';
+
+        return `
+            <div class="p-4 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-orange-50/30 hover:border-amber-300 shadow-xs transition flex flex-col justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 rounded-xl border border-amber-200 bg-amber-100 text-amber-700 shrink-0">
+                        <i data-lucide="${isImg ? 'image' : 'file-text'}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm">${safeTitle}</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border bg-amber-100 text-amber-800 border-amber-200">ใบเปลี่ยนเวร</span>
+                        </div>
+                        ${safeDesc ? `<p class="text-[11px] text-slate-600 mt-0.5">${safeDesc}</p>` : ''}
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] text-slate-400 font-medium">
+                            <i data-lucide="paperclip" class="w-3 h-3"></i>
+                            <span>${safeMeta}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t border-slate-200/60">
+                    <button type="button" onclick="previewSwapDoc('${safeId}')" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-slate-200 transition shadow-2xs">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>เปิดดู</span>
+                    </button>
+                    <button type="button" onclick="downloadSwapDoc('${safeId}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition shadow-2xs">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>ดาวน์โหลด</span>
+                    </button>
+                    ${adminBtns}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function toggleSwapDocSource() {
+    const selected = document.querySelector('input[name="swapDocSourceType"]:checked')?.value || 'file';
+    const fileBox = document.getElementById('swap-doc-source-file-box');
+    const urlBox = document.getElementById('swap-doc-source-url-box');
+    if (fileBox) fileBox.classList.toggle('hidden', selected !== 'file');
+    if (urlBox) urlBox.classList.toggle('hidden', selected !== 'url');
+}
+
+function openSwapDocModal(id) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นในการเพิ่ม ลบ หรือเปลี่ยนไฟล์', 'warning');
+        return;
+    }
+    const modal = document.getElementById('modal-swap-doc');
+    const form = document.getElementById('form-swap-doc');
+    const titleHeader = document.getElementById('modal-swap-doc-title');
+    const curFileEl = document.getElementById('swap-doc-current-file');
+    if (!modal || !form) return;
+
+    form.reset();
+    document.getElementById('swap-doc-id').value = '';
+    document.getElementById('swap-doc-file-input').value = '';
+    document.getElementById('swap-doc-url-input').value = '';
+
+    if (id) {
+        const item = getSwapDocs().find(s => s.id === id);
+        if (!item) return;
+        if (titleHeader) titleHeader.textContent = 'เปลี่ยนไฟล์ / แก้ไขใบเปลี่ยนเวร';
+        document.getElementById('swap-doc-id').value = item.id;
+        document.getElementById('swap-doc-title').value = item.title || '';
+        document.getElementById('swap-doc-desc').value = item.description || '';
+
+        const srcType = item.sourceType === 'url' ? 'url' : 'file';
+        const radio = form.querySelector(`input[name="swapDocSourceType"][value="${srcType}"]`);
+        if (radio) radio.checked = true;
+        if (srcType === 'url') {
+            document.getElementById('swap-doc-url-input').value = item.fileUrl || '';
+        }
+        if (curFileEl) {
+            curFileEl.textContent = `ไฟล์ปัจจุบัน: ${item.fileName || item.title} (เว้นว่างไว้หากต้องการแก้ไขเฉพาะชื่อหรือรายละเอียด)`;
+            curFileEl.classList.remove('hidden');
+        }
+    } else {
+        if (titleHeader) titleHeader.textContent = 'แนบไฟล์ใบเปลี่ยนเวรใหม่';
+        const radio = form.querySelector('input[name="swapDocSourceType"][value="file"]');
+        if (radio) radio.checked = true;
+        if (curFileEl) {
+            curFileEl.textContent = '';
+            curFileEl.classList.add('hidden');
+        }
+    }
+
+    toggleSwapDocSource();
+    openModal('modal-swap-doc');
+    if (window.lucide) lucide.createIcons();
+}
+
+async function saveSwapDoc(event) {
+    if (event) event.preventDefault();
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+
+    const editId = (document.getElementById('swap-doc-id')?.value || '').trim();
+    const title = (document.getElementById('swap-doc-title')?.value || '').trim();
+    const description = (document.getElementById('swap-doc-desc')?.value || '').trim();
+    const sourceType = document.querySelector('input[name="swapDocSourceType"]:checked')?.value || 'file';
+    const fileInput = document.getElementById('swap-doc-file-input');
+    const urlInput = document.getElementById('swap-doc-url-input');
+
+    if (!title) {
+        showToast('กรุณาระบุชื่อไฟล์ / หัวข้อที่แสดง', 'warning');
+        document.getElementById('swap-doc-title')?.focus();
+        return;
+    }
+
+    const list = [...getSwapDocs()];
+    const existingIdx = editId ? list.findIndex(s => s.id === editId) : -1;
+    const existing = existingIdx >= 0 ? list[existingIdx] : null;
+    const targetId = existing ? existing.id : `swapdoc-${Date.now()}`;
+
+    const btn = document.getElementById('btn-save-swap-doc');
+    if (btn) btn.disabled = true;
+
+    try {
+        let newRecord = existing ? { ...existing } : { id: targetId };
+        newRecord.title = title;
+        newRecord.description = description;
+        newRecord.updatedAt = new Date().toISOString();
+
+        if (sourceType === 'url') {
+            const rawUrl = (urlInput?.value || '').trim();
+            if (!rawUrl || !isSafeDutyUrl(rawUrl) || !/^https?:\/\//i.test(rawUrl)) {
+                showToast('กรุณาระบุลิงก์ URL ที่ถูกต้อง (ขึ้นต้นด้วย https:// หรือ http://)', 'warning');
+                urlInput?.focus();
+                return;
+            }
+            if (existing && existing.sourceType === 'blob') {
+                await deleteDutyBlobFromIDB(existing.id);
+            }
+            newRecord.sourceType = 'url';
+            newRecord.fileUrl = rawUrl;
+            newRecord.fileName = `${title}.pdf`;
+            newRecord.fileType = 'text/url';
+            newRecord.fileSize = 0;
+        } else {
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+            if (file) {
+                const maxBytes = 15 * 1024 * 1024;
+                if (file.size > maxBytes) {
+                    showToast('ไฟล์มีขนาดใหญ่เกิน 15 MB กรุณาลดขนาดไฟล์หรือใช้การแนบลิงก์ Google Drive', 'warning');
+                    return;
+                }
+                await saveDutyBlobToIDB(targetId, file);
+                if (dutyScheduleBlobUrlCache.has(targetId)) {
+                    try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(targetId)); } catch (e) {}
+                }
+                dutyScheduleBlobUrlCache.set(targetId, URL.createObjectURL(file));
+
+                newRecord.sourceType = 'blob';
+                newRecord.fileUrl = '';
+                newRecord.fileName = file.name || `${title}.pdf`;
+                newRecord.fileType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+                newRecord.fileSize = file.size;
+            } else if (!existing) {
+                showToast('กรุณาเลือกไฟล์ PDF หรือรูปภาพที่ต้องการแนบ', 'warning');
+                return;
+            }
+        }
+
+        if (existingIdx >= 0) {
+            list[existingIdx] = newRecord;
+            showToast(`อัปเดต "${title}" เรียบร้อยแล้ว`, 'success');
+        } else {
+            list.unshift(newRecord);
+            showToast(`แนบไฟล์ "${title}" เรียบร้อยแล้ว`, 'success');
+        }
+
+        persistSwapDocs(list);
+        closeModal('modal-swap-doc');
+        renderSwapDocs();
+    } catch (err) {
+        console.error('Save swap doc error:', err);
+        showToast('เกิดข้อผิดพลาดในการบันทึกไฟล์ กรุณาลองใหม่อีกครั้ง', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function previewSwapDoc(id) {
+    const item = getSwapDocs().find(s => s.id === id);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ (Admin สามารถกด "เปลี่ยนไฟล์" เพื่ออัปโหลดใหม่ได้)', 'warning');
+        return;
+    }
+
+    const titleEl = document.getElementById('preview-duty-title');
+    const descEl = document.getElementById('preview-duty-desc');
+    const openTabEl = document.getElementById('preview-duty-open-tab');
+    const downloadEl = document.getElementById('preview-duty-download');
+    const bodyEl = document.getElementById('preview-duty-body');
+
+    if (titleEl) titleEl.textContent = item.title || 'ใบเปลี่ยนเวร';
+    if (descEl) descEl.textContent = item.description || item.fileName || '';
+    if (openTabEl) openTabEl.href = url;
+    if (downloadEl) {
+        downloadEl.href = url;
+        downloadEl.setAttribute('download', item.fileName || `${item.title || 'shift-swap'}.pdf`);
+    }
+
+    if (bodyEl) {
+        const isImg = (item.fileType || '').startsWith('image/');
+        const isExternal = item.sourceType === 'url';
+        if (isImg) {
+            bodyEl.innerHTML = `<img src="${escapeDutyHtml(url)}" alt="${escapeDutyHtml(item.title)}" class="max-h-full max-w-full object-contain p-2">`;
+        } else if (isExternal && !/\.pdf(\?|$)/i.test(url)) {
+            bodyEl.innerHTML = `
+                <div class="p-8 text-center space-y-3">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                        <i data-lucide="external-link" class="w-7 h-7"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-sm">${escapeDutyHtml(item.title)}</h4>
+                    <p class="text-xs text-slate-500 max-w-md">ไฟล์นี้แนบเป็นลิงก์ภายนอก กรุณากดปุ่มด้านล่างเพื่อเปิดดูไฟล์ฉบับเต็มในแท็บใหม่</p>
+                    <a href="${escapeDutyHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-xs transition">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>เปิดดูเอกสาร</span>
+                    </a>
+                </div>
+            `;
+        } else {
+            bodyEl.innerHTML = `<iframe src="${escapeDutyHtml(url)}" title="${escapeDutyHtml(item.title)}" class="w-full h-full border-0 bg-white"></iframe>`;
+        }
+    }
+
+    openModal('modal-preview-duty-schedule');
+    if (window.lucide) lucide.createIcons();
+}
+
+async function downloadSwapDoc(id) {
+    const item = getSwapDocs().find(s => s.id === id);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ กรุณาติดต่อ Admin เพื่ออัปโหลดไฟล์ใหม่', 'warning');
+        return;
+    }
+
+    if (item.sourceType === 'url') {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.fileName || `${item.title || 'shift-swap'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+async function deleteSwapDoc(id) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+    const list = getSwapDocs();
+    const item = list.find(s => s.id === id);
+    if (!item) return;
+
+    if (!confirm(`ยืนยันลบไฟล์ "${item.title}" ออกจากรายการหรือไม่?`)) {
+        return;
+    }
+
+    if (item.sourceType === 'blob') {
+        await deleteDutyBlobFromIDB(item.id);
+    }
+    const nextList = list.filter(s => s.id !== id);
+    persistSwapDocs(nextList);
+    renderSwapDocs();
+    showToast(`ลบไฟล์ "${item.title}" เรียบร้อยแล้ว`, 'info');
+}
+
 function renderShiftSwaps() {
     renderDutySchedules();
+    renderSwapDocs();
     const tableBody = document.getElementById('shift-swap-table-body');
     if (!tableBody) return;
 
