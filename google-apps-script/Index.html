@@ -1233,7 +1233,7 @@ body {
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <h4 class="text-sm sm:text-base font-bold text-slate-800">ตารางเวรรักษาการณ์กลางวันและกลางคืน</h4>
-                                <span id="duty-schedule-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">3 ไฟล์</span>
+                                <span id="duty-schedule-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">2 ไฟล์</span>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-0.5">เอกสารคำสั่งและตารางเวรแนบท้าย สำหรับตรวจสอบวัน-เวลาอยู่เวรก่อนยื่นขอเปลี่ยนเวร (Admin สามารถเพิ่ม ลบ หรือเปลี่ยนไฟล์ได้)</p>
                         </div>
@@ -1243,7 +1243,7 @@ body {
                     </div>
                 </div>
 
-                <div id="duty-schedule-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                <div id="duty-schedule-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <!-- Rendered dynamically by renderDutySchedules() -->
                 </div>
             </div>
@@ -1286,6 +1286,7 @@ body {
                                 <th class="p-3">วันที่มาอยู่แทนชดเชย</th>
                                 <th class="p-3">เหตุผลความจำเป็น</th>
                                 <th class="p-3 text-center">สถานะ</th>
+                                <th class="p-3 min-w-[190px]">ไฟล์ใบเปลี่ยนเวร</th>
                                 <th class="p-3 text-right min-w-[190px]">จัดการ / พิมพ์</th>
                             </tr>
                         </thead>
@@ -3381,7 +3382,7 @@ body {
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">ชื่อไฟล์ / หัวข้อที่แสดง <span class="text-rose-500">*</span></label>
-                    <input type="text" id="duty-schedule-title" placeholder="เช่น ตารางเวรรักษาการณ์กลางวัน (เว้นว่างได้หากเลือกไฟล์ระบบจะใช้ชื่อไฟล์)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="duty-schedule-title" required placeholder="เช่น ตารางเวรรักษาการณ์กลางวัน" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -3390,7 +3391,6 @@ body {
                         <select id="duty-schedule-category" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500">
                             <option value="day">เวรกลางวัน</option>
                             <option value="night">เวรกลางคืน</option>
-                            <option value="swap">ไฟล์ใบเปลี่ยนเวร</option>
                             <option value="other">ตารางเวรทั่วไป</option>
                         </select>
                     </div>
@@ -3413,8 +3413,7 @@ body {
                     </div>
 
                     <div id="duty-source-file-box" class="space-y-2">
-                        <input type="file" id="duty-schedule-file-input" onchange="handleDutyScheduleFileSelect(this)" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
-                        <p id="duty-schedule-multi-hint" class="text-[10px] text-slate-400">สามารถเลือกได้หลายไฟล์พร้อมกัน (PDF / JPG / PNG / WebP สูงสุด 15 MB/ไฟล์)</p>
+                        <input type="file" id="duty-schedule-file-input" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
                         <p id="duty-schedule-current-file" class="text-[11px] text-slate-500 hidden"></p>
                     </div>
 
@@ -3436,6 +3435,70 @@ body {
                     <button type="submit" id="btn-save-duty-schedule" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center gap-1.5">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         <span>บันทึกไฟล์ตารางเวร</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: ATTACH FILES TO SHIFT SWAP ROW (ADMIN) -->
+    <!-- ============================================== -->
+    <div id="modal-swap-row-file" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto my-auto animate-scale-up">
+            <div class="flex items-start justify-between pb-3.5 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-slate-800">แนบไฟล์ใบเปลี่ยนเวร</h3>
+                        <p id="swap-row-file-subtitle" class="text-[11px] text-slate-500">เลือกไฟล์ PDF / รูปภาพ (เพิ่มได้หลายไฟล์) หรือแนบลิงก์ Google Drive</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-swap-row-file')" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-swap-row-file" onsubmit="saveSwapRowFile(event); return false;" class="space-y-4 text-xs">
+                <input type="hidden" id="swap-row-file-swap-id" value="">
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อไฟล์ที่แสดง (ไม่บังคับ)</label>
+                    <input type="text" id="swap-row-file-title" placeholder="เว้นว่างไว้เพื่อใช้ชื่อไฟล์จริงอัตโนมัติ" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="swapRowSourceType" value="file" checked onchange="toggleSwapRowFileSource()" class="text-emerald-600 focus:ring-emerald-500">
+                            <span>อัปโหลดไฟล์จากเครื่อง (PDF / รูปภาพ)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="swapRowSourceType" value="url" onchange="toggleSwapRowFileSource()" class="text-emerald-600 focus:ring-emerald-500">
+                            <span>แนบลิงก์ไฟล์ (Google Drive / URL)</span>
+                        </label>
+                    </div>
+
+                    <div id="swap-row-source-file-box" class="space-y-1.5">
+                        <input type="file" id="swap-row-file-input" multiple accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                        <p class="text-[10px] text-slate-400">สามารถเลือกได้หลายไฟล์พร้อมกัน (สูงสุด 15 MB/ไฟล์)</p>
+                    </div>
+
+                    <div id="swap-row-source-url-box" class="hidden space-y-1.5">
+                        <input type="url" id="swap-row-url-input" placeholder="https://drive.google.com/file/d/..." class="w-full p-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500">
+                        <p class="text-[10px] text-slate-400">วางลิงก์ไฟล์สาธารณะเพื่อให้เปิดดูได้จากทุกอุปกรณ์</p>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-swap-row-file')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="btn-save-swap-row-file" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-200 transition flex items-center gap-1.5">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>บันทึกไฟล์</span>
                     </button>
                 </div>
             </form>
@@ -9947,20 +10010,6 @@ const DEFAULT_DUTY_SCHEDULES = [
         pages: '4 หน้า',
         isDefault: true,
         updatedAt: '2026-10-02T13:00:04.000Z'
-    },
-    {
-        id: 'duty-swap-form',
-        title: 'ไฟล์ใบเปลี่ยนเวร',
-        description: 'แนบไฟล์สแกนหรือแบบฟอร์มใบเปลี่ยนเวร (Admin กด "เปลี่ยนไฟล์" เพื่ออัปโหลดได้)',
-        category: 'swap',
-        sourceType: 'static',
-        fileUrl: '',
-        fileName: '',
-        fileType: 'application/pdf',
-        fileSize: 0,
-        pages: '',
-        isDefault: true,
-        updatedAt: '2026-12-30T00:00:00.000Z'
     }
 ];
 
@@ -10059,36 +10108,32 @@ function getDutySchedules() {
             if (Array.isArray(parsed)) {
                 dutySchedulesState = parsed;
                 try {
-                    let mutated = false;
-                    if (localStorage.getItem('CMS_DUTY_SWAP_SEEDED_V1') !== 'true') {
-                        const defSwap = DEFAULT_DUTY_SCHEDULES.find(d => d.id === 'duty-swap-form');
-                        if (defSwap && !dutySchedulesState.some(item => item.id === 'duty-swap-form')) {
-                            dutySchedulesState.push({ ...defSwap });
-                            mutated = true;
-                        }
-                        localStorage.setItem('CMS_DUTY_SWAP_SEEDED_V1', 'true');
-                    }
-                    if (localStorage.getItem('CMS_DUTY_SWAP_DEDUP_V1') !== 'true') {
-                        const hasRealSwapWithFile = dutySchedulesState.some(item => item.category === 'swap' && (item.sourceType === 'blob' || !!item.fileUrl));
-                        const isStraySwapCard = (item) => {
-                            if (!item || item.category === 'swap') return false;
-                            if (item.id === 'duty-day' || item.id === 'duty-night') return false;
+                    if (localStorage.getItem('CMS_DUTY_SWAP_PURGE_V2') !== 'true') {
+                        const isOldSwapCard = (item) => {
+                            if (!item) return false;
                             return item.id === 'duty-swap-form'
+                                || item.category === 'swap'
                                 || String(item.title || '').trim() === 'ไฟล์ใบเปลี่ยนเวร'
                                 || String(item.description || '').includes('แนบไฟล์สแกนหรือแบบฟอร์มใบเปลี่ยนเวร');
                         };
-                        if (dutySchedulesState.some(isStraySwapCard)) {
-                            if (hasRealSwapWithFile) {
-                                dutySchedulesState = dutySchedulesState.filter(item => !isStraySwapCard(item));
-                            } else {
-                                dutySchedulesState = dutySchedulesState.map(item => isStraySwapCard(item) ? { ...item, category: 'swap' } : item);
+                        let changed = false;
+                        const cleaned = [];
+                        for (const item of dutySchedulesState) {
+                            if (isOldSwapCard(item)) {
+                                changed = true;
+                                if (item.id === 'duty-day' || item.id === 'duty-night') {
+                                    const def = DEFAULT_DUTY_SCHEDULES.find(d => d.id === item.id);
+                                    if (def) cleaned.push({ ...def });
+                                }
+                                continue;
                             }
-                            mutated = true;
+                            cleaned.push(item);
                         }
-                        localStorage.setItem('CMS_DUTY_SWAP_DEDUP_V1', 'true');
-                    }
-                    if (mutated) {
-                        safeStorageSet(DUTY_SCHEDULES_META_KEY, dutySchedulesState);
+                        if (changed) {
+                            dutySchedulesState = cleaned;
+                            safeStorageSet(DUTY_SCHEDULES_META_KEY, dutySchedulesState);
+                        }
+                        localStorage.setItem('CMS_DUTY_SWAP_PURGE_V2', 'true');
                     }
                 } catch (e) {}
                 return dutySchedulesState;
@@ -10162,32 +10207,7 @@ function renderDutySchedules() {
         return;
     }
 
-    const buildFileMeta = (item) => {
-        const isUrl = item.sourceType === 'url';
-        const hasFile = isUrl ? !!item.fileUrl : (item.sourceType === 'blob' || !!item.fileUrl);
-        const parts = [];
-        if (!hasFile) {
-            parts.push('ยังไม่ได้แนบไฟล์ (กด "เปลี่ยนไฟล์" เพื่ออัปโหลด)');
-        } else if (isUrl) {
-            parts.push('ลิงก์ภายนอก');
-        } else if ((item.fileType || '').includes('pdf') || (item.fileName || '').toLowerCase().endsWith('.pdf')) {
-            parts.push('PDF');
-        } else if ((item.fileType || '').startsWith('image/')) {
-            parts.push('รูปภาพ');
-        } else {
-            parts.push('ไฟล์แนบ');
-        }
-        if (item.pages) parts.push(item.pages);
-        const sizeLabel = formatDutyFileSize(item.fileSize);
-        if (sizeLabel) parts.push(sizeLabel);
-        if (item.sourceType === 'blob') parts.push('อัปโหลดใหม่ในเครื่องนี้');
-        return { hasFile, metaText: parts.join(' • ') };
-    };
-
-    const nonSwapItems = list.filter(i => i.category !== 'swap');
-    const swapItems = list.filter(i => i.category === 'swap');
-
-    const nonSwapHtml = nonSwapItems.map(item => {
+    listEl.innerHTML = list.map(item => {
         const isDay = item.category === 'day';
         const isNight = item.category === 'night';
         const accentCard = isDay
@@ -10208,11 +10228,26 @@ function renderDutySchedules() {
                 ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
                 : 'bg-slate-100 text-slate-700 border-slate-200');
 
-        const { metaText } = buildFileMeta(item);
+        const isUrl = item.sourceType === 'url';
+        const fileMetaParts = [];
+        if (isUrl) {
+            fileMetaParts.push('ลิงก์ภายนอก');
+        } else if ((item.fileType || '').includes('pdf') || (item.fileName || '').toLowerCase().endsWith('.pdf')) {
+            fileMetaParts.push('PDF');
+        } else if ((item.fileType || '').startsWith('image/')) {
+            fileMetaParts.push('รูปภาพ');
+        } else {
+            fileMetaParts.push('ไฟล์แนบ');
+        }
+        if (item.pages) fileMetaParts.push(item.pages);
+        const sizeLabel = formatDutyFileSize(item.fileSize);
+        if (sizeLabel) fileMetaParts.push(sizeLabel);
+        if (item.sourceType === 'blob') fileMetaParts.push('อัปโหลดใหม่ในเครื่องนี้');
+
         const safeId = escapeDutyHtml(item.id);
         const safeTitle = escapeDutyHtml(item.title || 'ตารางเวรรักษาการณ์');
         const safeDesc = escapeDutyHtml(item.description || '');
-        const safeMeta = escapeDutyHtml(metaText);
+        const safeMeta = escapeDutyHtml(fileMetaParts.join(' • '));
 
         const adminBtns = AppState.isAdmin ? `
             <button type="button" onclick="openDutyScheduleModal('${safeId}')" title="เปลี่ยนไฟล์ / แก้ไขรายละเอียด" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-[11px] flex items-center gap-1 border border-blue-200 transition">
@@ -10258,86 +10293,6 @@ function renderDutySchedules() {
         `;
     }).join('');
 
-    const swapAttachedCount = swapItems.filter(i => i.sourceType === 'blob' || !!i.fileUrl).length;
-    const swapRowsHtml = swapItems.length > 0 ? swapItems.map(item => {
-        const { metaText } = buildFileMeta(item);
-        const safeId = escapeDutyHtml(item.id);
-        const safeTitle = escapeDutyHtml(item.title || item.fileName || 'ไฟล์ใบเปลี่ยนเวร');
-        const safeDesc = escapeDutyHtml(item.description || '');
-        const safeMeta = escapeDutyHtml(metaText);
-        const adminRowBtns = AppState.isAdmin ? `
-            <button type="button" onclick="openDutyScheduleModal('${safeId}')" title="เปลี่ยนไฟล์ / แก้ไขรายละเอียด" class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-[10px] inline-flex items-center gap-1 border border-blue-200 transition">
-                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                <span>เปลี่ยนไฟล์</span>
-            </button>
-            <button type="button" onclick="deleteDutySchedule('${safeId}')" title="ลบไฟล์นี้" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-[10px] inline-flex items-center gap-1 border border-rose-200 transition">
-                <i data-lucide="trash-2" class="w-3 h-3"></i>
-                <span>ลบ</span>
-            </button>
-        ` : '';
-        return `
-            <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-100 space-y-2">
-                <div class="min-w-0">
-                    <div class="font-semibold text-slate-800 text-[11px] truncate" title="${safeTitle}">${safeTitle}</div>
-                    ${safeDesc ? `<p class="text-[10px] text-slate-500 truncate" title="${safeDesc}">${safeDesc}</p>` : ''}
-                    <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[10px] text-slate-400">
-                        <i data-lucide="paperclip" class="w-2.5 h-2.5 shrink-0"></i>
-                        <span>${safeMeta}</span>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center justify-end gap-1">
-                    <button type="button" onclick="previewDutySchedule('${safeId}')" class="px-2 py-1 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-[10px] inline-flex items-center gap-1 border border-slate-200 transition">
-                        <i data-lucide="eye" class="w-3 h-3 text-indigo-600"></i>
-                        <span>เปิดดู</span>
-                    </button>
-                    <button type="button" onclick="downloadDutySchedule('${safeId}')" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[10px] inline-flex items-center gap-1 transition">
-                        <i data-lucide="download" class="w-3 h-3"></i>
-                        <span>ดาวน์โหลด</span>
-                    </button>
-                    ${adminRowBtns}
-                </div>
-            </div>
-        `;
-    }).join('') : `
-        <div class="p-3 rounded-xl border border-dashed border-emerald-200 bg-white/60 text-center text-[11px] text-slate-400">
-            ยังไม่มีไฟล์ใบเปลี่ยนเวรแนบอยู่
-        </div>
-    `;
-
-    const swapAddBtn = AppState.isAdmin ? `
-        <div class="flex justify-end pt-2 border-t border-emerald-200/60">
-            <button type="button" onclick="openDutyScheduleModal(null, 'swap')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-[11px] inline-flex items-center gap-1 transition shadow-2xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>เพิ่มไฟล์</span>
-            </button>
-        </div>
-    ` : '';
-
-    const swapCardHtml = `
-        <div class="p-4 rounded-2xl border shadow-xs transition flex flex-col justify-between gap-3 border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/30 hover:border-emerald-300">
-            <div class="space-y-2.5">
-                <div class="flex items-start gap-3">
-                    <div class="p-2.5 rounded-xl border shrink-0 bg-emerald-100 text-emerald-700 border-emerald-200">
-                        <i data-lucide="paperclip" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="font-bold text-slate-800 text-xs sm:text-sm">ไฟล์ใบเปลี่ยนเวร</span>
-                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border bg-emerald-100 text-emerald-800 border-emerald-200">${swapAttachedCount} ไฟล์</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 mt-0.5">แนบไฟล์สแกนหรือแบบฟอร์มใบเปลี่ยนเวรได้หลายไฟล์</p>
-                    </div>
-                </div>
-                <div class="space-y-2 max-h-[260px] overflow-y-auto pr-0.5">
-                    ${swapRowsHtml}
-                </div>
-            </div>
-            ${swapAddBtn}
-        </div>
-    `;
-
-    listEl.innerHTML = nonSwapHtml + swapCardHtml;
-
     if (window.lucide) lucide.createIcons();
 }
 
@@ -10349,15 +10304,7 @@ function toggleDutyScheduleSource() {
     if (urlBox) urlBox.classList.toggle('hidden', selected !== 'url');
 }
 
-function handleDutyScheduleFileSelect(input) {
-    if (!input || !input.files || input.files.length === 0) return;
-    const titleEl = document.getElementById('duty-schedule-title');
-    if (titleEl && !titleEl.value.trim() && input.files.length === 1) {
-        titleEl.value = input.files[0].name.replace(/\.[^.]+$/, '');
-    }
-}
-
-function openDutyScheduleModal(id, defaultCategory) {
+function openDutyScheduleModal(id) {
     if (!AppState.isAdmin) {
         showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นในการเพิ่ม ลบ หรือเปลี่ยนไฟล์', 'warning');
         return;
@@ -10366,29 +10313,20 @@ function openDutyScheduleModal(id, defaultCategory) {
     const form = document.getElementById('form-duty-schedule');
     const titleHeader = document.getElementById('modal-duty-schedule-title');
     const curFileEl = document.getElementById('duty-schedule-current-file');
-    const fileInputEl = document.getElementById('duty-schedule-file-input');
-    const multiHintEl = document.getElementById('duty-schedule-multi-hint');
     if (!modal || !form) return;
 
     form.reset();
     document.getElementById('duty-schedule-id').value = '';
-    if (fileInputEl) fileInputEl.value = '';
+    document.getElementById('duty-schedule-file-input').value = '';
     document.getElementById('duty-schedule-url-input').value = '';
 
     if (id) {
         const item = getDutySchedules().find(s => s.id === id);
         if (!item) return;
-        if (titleHeader) titleHeader.textContent = item.category === 'swap' ? 'เปลี่ยนไฟล์ / แก้ไขใบเปลี่ยนเวร' : 'เปลี่ยนไฟล์ / แก้ไขตารางเวรรักษาการณ์';
-        if (fileInputEl) fileInputEl.multiple = false;
-        if (multiHintEl) multiHintEl.classList.add('hidden');
+        if (titleHeader) titleHeader.textContent = 'เปลี่ยนไฟล์ / แก้ไขตารางเวรรักษาการณ์';
         document.getElementById('duty-schedule-id').value = item.id;
         document.getElementById('duty-schedule-title').value = item.title || '';
-        const catSel = document.getElementById('duty-schedule-category');
-        const desiredCat = item.category || (item.id === 'duty-swap-form' ? 'swap' : 'other');
-        if (catSel) {
-            catSel.value = desiredCat;
-            if (catSel.value !== desiredCat) catSel.value = 'other';
-        }
+        document.getElementById('duty-schedule-category').value = item.category || 'other';
         document.getElementById('duty-schedule-desc').value = item.description || '';
 
         const srcType = item.sourceType === 'url' ? 'url' : 'file';
@@ -10398,18 +10336,12 @@ function openDutyScheduleModal(id, defaultCategory) {
             document.getElementById('duty-schedule-url-input').value = item.fileUrl || '';
         }
         if (curFileEl) {
-            const hasFile = item.sourceType === 'blob' || !!item.fileUrl;
-            curFileEl.textContent = hasFile
-                ? `ไฟล์ปัจจุบัน: ${item.fileName || item.title} (เว้นว่างไว้หากต้องการแก้ไขเฉพาะชื่อหรือรายละเอียด)`
-                : 'ยังไม่ได้แนบไฟล์ (กรุณาเลือกไฟล์ PDF / รูปภาพ หรือแนบลิงก์ Google Drive)';
+            curFileEl.textContent = `ไฟล์ปัจจุบัน: ${item.fileName || item.title} (เว้นว่างไว้หากต้องการแก้ไขเฉพาะชื่อหรือรายละเอียด)`;
             curFileEl.classList.remove('hidden');
         }
     } else {
-        const targetCat = defaultCategory || 'other';
-        if (titleHeader) titleHeader.textContent = targetCat === 'swap' ? 'เพิ่มไฟล์ใบเปลี่ยนเวร' : 'แนบไฟล์ตารางเวรรักษาการณ์ใหม่';
-        if (fileInputEl) fileInputEl.multiple = true;
-        if (multiHintEl) multiHintEl.classList.remove('hidden');
-        document.getElementById('duty-schedule-category').value = targetCat;
+        if (titleHeader) titleHeader.textContent = 'แนบไฟล์ตารางเวรรักษาการณ์ใหม่';
+        document.getElementById('duty-schedule-category').value = 'other';
         const radio = form.querySelector('input[name="dutySourceType"][value="file"]');
         if (radio) radio.checked = true;
         if (curFileEl) {
@@ -10438,8 +10370,7 @@ async function saveDutySchedule(event) {
     const fileInput = document.getElementById('duty-schedule-file-input');
     const urlInput = document.getElementById('duty-schedule-url-input');
 
-    const selectedFiles = (sourceType === 'file' && fileInput && fileInput.files) ? Array.from(fileInput.files) : [];
-    if (!title && !(sourceType === 'file' && !editId && selectedFiles.length > 0)) {
+    if (!title) {
         showToast('กรุณาระบุชื่อไฟล์ / หัวข้อที่แสดง', 'warning');
         document.getElementById('duty-schedule-title')?.focus();
         return;
@@ -10454,101 +10385,60 @@ async function saveDutySchedule(event) {
     if (btn) btn.disabled = true;
 
     try {
-        if (!existing && sourceType === 'file' && selectedFiles.length > 0) {
-            const maxBytes = 15 * 1024 * 1024;
-            for (const f of selectedFiles) {
-                if (f.size > maxBytes) {
-                    showToast(`ไฟล์ "${f.name}" มีขนาดใหญ่เกิน 15 MB กรุณาลดขนาดไฟล์หรือใช้การแนบลิงก์ Google Drive`, 'warning');
-                    return;
-                }
-            }
-            const baseTs = Date.now();
-            for (let i = 0; i < selectedFiles.length; i++) {
-                const file = selectedFiles[i];
-                const recId = selectedFiles.length === 1 ? `duty-${baseTs}` : `duty-${baseTs}-${i}`;
-                const cleanName = (file.name || 'เอกสารแนบ').replace(/\.[^.]+$/, '');
-                const recTitle = title
-                    ? (selectedFiles.length === 1 ? title : `${title} (${i + 1})`)
-                    : cleanName;
+        let newRecord = existing ? { ...existing } : { id: targetId, isDefault: false };
+        newRecord.title = title;
+        newRecord.category = category;
+        newRecord.description = description;
+        newRecord.updatedAt = new Date().toISOString();
 
-                await saveDutyBlobToIDB(recId, file);
-                if (dutyScheduleBlobUrlCache.has(recId)) {
-                    try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(recId)); } catch (e) {}
-                }
-                dutyScheduleBlobUrlCache.set(recId, URL.createObjectURL(file));
-
-                list.push({
-                    id: recId,
-                    isDefault: false,
-                    title: recTitle,
-                    category: category,
-                    description: description,
-                    sourceType: 'blob',
-                    fileUrl: '',
-                    fileName: file.name || `${recTitle}.pdf`,
-                    fileType: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'),
-                    fileSize: file.size,
-                    pages: '',
-                    updatedAt: new Date().toISOString()
-                });
+        if (sourceType === 'url') {
+            const rawUrl = (urlInput?.value || '').trim();
+            if (!rawUrl || !isSafeDutyUrl(rawUrl) || !/^https?:\/\//i.test(rawUrl)) {
+                showToast('กรุณาระบุลิงก์ URL ที่ถูกต้อง (ขึ้นต้นด้วย https:// หรือ http://)', 'warning');
+                urlInput?.focus();
+                return;
             }
-            showToast(selectedFiles.length === 1 ? `แนบไฟล์ "${list[list.length - 1].title}" เรียบร้อยแล้ว` : `เพิ่มไฟล์สำเร็จ ${selectedFiles.length} ไฟล์`, 'success');
+            if (existing && existing.sourceType === 'blob') {
+                await deleteDutyBlobFromIDB(existing.id);
+            }
+            newRecord.sourceType = 'url';
+            newRecord.fileUrl = rawUrl;
+            newRecord.fileName = `${title}.pdf`;
+            newRecord.fileType = 'text/url';
+            newRecord.fileSize = 0;
+            newRecord.pages = '';
         } else {
-            let newRecord = existing ? { ...existing } : { id: targetId, isDefault: false };
-            newRecord.title = title;
-            newRecord.category = category;
-            newRecord.description = description;
-            newRecord.updatedAt = new Date().toISOString();
-
-            if (sourceType === 'url') {
-                const rawUrl = (urlInput?.value || '').trim();
-                if (!rawUrl || !isSafeDutyUrl(rawUrl) || !/^https?:\/\//i.test(rawUrl)) {
-                    showToast('กรุณาระบุลิงก์ URL ที่ถูกต้อง (ขึ้นต้นด้วย https:// หรือ http://)', 'warning');
-                    urlInput?.focus();
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+            if (file) {
+                const maxBytes = 15 * 1024 * 1024;
+                if (file.size > maxBytes) {
+                    showToast('ไฟล์มีขนาดใหญ่เกิน 15 MB กรุณาลดขนาดไฟล์หรือใช้การแนบลิงก์ Google Drive', 'warning');
                     return;
                 }
-                if (existing && existing.sourceType === 'blob') {
-                    await deleteDutyBlobFromIDB(existing.id);
+                await saveDutyBlobToIDB(targetId, file);
+                if (dutyScheduleBlobUrlCache.has(targetId)) {
+                    try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(targetId)); } catch (e) {}
                 }
-                newRecord.sourceType = 'url';
-                newRecord.fileUrl = rawUrl;
-                newRecord.fileName = `${title}.pdf`;
-                newRecord.fileType = 'text/url';
-                newRecord.fileSize = 0;
+                dutyScheduleBlobUrlCache.set(targetId, URL.createObjectURL(file));
+
+                newRecord.sourceType = 'blob';
+                newRecord.fileUrl = '';
+                newRecord.fileName = file.name || `${title}.pdf`;
+                newRecord.fileType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+                newRecord.fileSize = file.size;
                 newRecord.pages = '';
-            } else {
-                const file = selectedFiles[0] || null;
-                if (file) {
-                    const maxBytes = 15 * 1024 * 1024;
-                    if (file.size > maxBytes) {
-                        showToast('ไฟล์มีขนาดใหญ่เกิน 15 MB กรุณาลดขนาดไฟล์หรือใช้การแนบลิงก์ Google Drive', 'warning');
-                        return;
-                    }
-                    await saveDutyBlobToIDB(targetId, file);
-                    if (dutyScheduleBlobUrlCache.has(targetId)) {
-                        try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(targetId)); } catch (e) {}
-                    }
-                    dutyScheduleBlobUrlCache.set(targetId, URL.createObjectURL(file));
-
-                    newRecord.sourceType = 'blob';
-                    newRecord.fileUrl = '';
-                    newRecord.fileName = file.name || `${title}.pdf`;
-                    newRecord.fileType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
-                    newRecord.fileSize = file.size;
-                    newRecord.pages = '';
-                } else if (!existing) {
-                    showToast('กรุณาเลือกไฟล์ PDF หรือรูปภาพที่ต้องการแนบ', 'warning');
-                    return;
-                }
+            } else if (!existing) {
+                showToast('กรุณาเลือกไฟล์ PDF หรือรูปภาพที่ต้องการแนบ', 'warning');
+                return;
             }
+        }
 
-            if (existingIdx >= 0) {
-                list[existingIdx] = newRecord;
-                showToast(`อัปเดต "${title}" เรียบร้อยแล้ว`, 'success');
-            } else {
-                list.push(newRecord);
-                showToast(`แนบไฟล์ "${title}" เรียบร้อยแล้ว`, 'success');
-            }
+        if (existingIdx >= 0) {
+            list[existingIdx] = newRecord;
+            showToast(`อัปเดต "${title}" เรียบร้อยแล้ว`, 'success');
+        } else {
+            list.push(newRecord);
+            showToast(`แนบไฟล์ "${title}" เรียบร้อยแล้ว`, 'success');
         }
 
         persistDutySchedules(list);
@@ -10682,7 +10572,7 @@ async function deleteDutySchedule(id) {
 
 async function resetDefaultDutySchedules() {
     if (!AppState.isAdmin) return;
-    if (!confirm('ยืนยันคืนค่าไฟล์เริ่มต้นทั้งหมด (ตารางเวรรักษาการณ์กลางวัน กลางคืน และไฟล์ใบเปลี่ยนเวร) หรือไม่?')) {
+    if (!confirm('ยืนยันคืนค่าไฟล์ตารางเวรรักษาการณ์กลางวันและกลางคืนเริ่มต้น (คำสั่งที่ 268/2569 และ 273/2569) หรือไม่?')) {
         return;
     }
     for (const def of DEFAULT_DUTY_SCHEDULES) {
@@ -10693,6 +10583,301 @@ async function resetDefaultDutySchedules() {
     persistDutySchedules(restored);
     renderDutySchedules();
     showToast('คืนค่าไฟล์ตารางเวรเริ่มต้นเรียบร้อยแล้ว', 'success');
+}
+
+// =========================================================================
+// PER-ROW SHIFT SWAP FILE ATTACHMENTS (คอลัมน์ไฟล์ใบเปลี่ยนเวรในตาราง)
+// =========================================================================
+const SWAP_ROW_FILES_KEY = 'CMS_SWAP_ROW_FILES_V1';
+let swapRowFilesState = null;
+
+function getSwapRowFilesMap() {
+    if (swapRowFilesState && typeof swapRowFilesState === 'object') return swapRowFilesState;
+    try {
+        const raw = localStorage.getItem(SWAP_ROW_FILES_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                swapRowFilesState = parsed;
+                return swapRowFilesState;
+            }
+        }
+    } catch (e) {}
+    swapRowFilesState = {};
+    return swapRowFilesState;
+}
+
+function persistSwapRowFilesMap(mapObj) {
+    swapRowFilesState = (mapObj && typeof mapObj === 'object') ? mapObj : {};
+    safeStorageSet(SWAP_ROW_FILES_KEY, swapRowFilesState);
+}
+
+function getSwapRowFiles(swapId) {
+    const map = getSwapRowFilesMap();
+    const arr = map[String(swapId)];
+    return Array.isArray(arr) ? arr : [];
+}
+
+function renderSwapRowFilesCell(swapId) {
+    const files = getSwapRowFiles(swapId);
+    const safeSwapId = escapeDutyHtml(swapId);
+
+    const rowsHtml = files.map(f => {
+        const safeFileId = escapeDutyHtml(f.id);
+        const safeName = escapeDutyHtml(f.title || f.fileName || 'ไฟล์แนบ');
+        const sizeLabel = formatDutyFileSize(f.fileSize);
+        const typeLabel = f.sourceType === 'url' ? 'ลิงก์' : ((f.fileType || '').startsWith('image/') ? 'รูป' : 'PDF');
+        const meta = [typeLabel, sizeLabel].filter(Boolean).join(' • ');
+        const delBtn = AppState.isAdmin ? `
+            <button type="button" onclick="deleteSwapRowFile('${safeSwapId}', '${safeFileId}')" title="ลบไฟล์นี้" class="p-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+        ` : '';
+        return `
+            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
+                <div class="text-[11px] font-semibold text-slate-700 truncate max-w-[170px]" title="${safeName}">${safeName}</div>
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10px] text-slate-400">${escapeDutyHtml(meta)}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="previewSwapRowFile('${safeSwapId}', '${safeFileId}')" title="เปิดดู" class="p-1 bg-white hover:bg-indigo-50 text-indigo-600 rounded border border-slate-200 transition">
+                            <i data-lucide="eye" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button" onclick="downloadSwapRowFile('${safeSwapId}', '${safeFileId}')" title="ดาวน์โหลด" class="p-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded transition">
+                            <i data-lucide="download" class="w-3 h-3"></i>
+                        </button>
+                        ${delBtn}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const addBtn = AppState.isAdmin ? `
+        <button type="button" onclick="openSwapRowFileModal('${safeSwapId}')" class="w-full px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition whitespace-nowrap">
+            <i data-lucide="paperclip" class="w-3 h-3"></i>
+            <span>${files.length > 0 ? '+ เพิ่มไฟล์' : '+ แนบไฟล์'}</span>
+        </button>
+    ` : (files.length === 0 ? '<span class="text-[11px] text-slate-400">-</span>' : '');
+
+    return `<div class="space-y-1.5 min-w-[170px]">${rowsHtml}${addBtn}</div>`;
+}
+
+function toggleSwapRowFileSource() {
+    const selected = document.querySelector('input[name="swapRowSourceType"]:checked')?.value || 'file';
+    const fileBox = document.getElementById('swap-row-source-file-box');
+    const urlBox = document.getElementById('swap-row-source-url-box');
+    if (fileBox) fileBox.classList.toggle('hidden', selected !== 'file');
+    if (urlBox) urlBox.classList.toggle('hidden', selected !== 'url');
+}
+
+function openSwapRowFileModal(swapId) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+    const modal = document.getElementById('modal-swap-row-file');
+    const form = document.getElementById('form-swap-row-file');
+    if (!modal || !form) return;
+
+    form.reset();
+    document.getElementById('swap-row-file-swap-id').value = swapId;
+    const swap = (AppState.shiftSwaps || []).find(s => String(s.id) === String(swapId));
+    const sub = document.getElementById('swap-row-file-subtitle');
+    if (sub) {
+        sub.textContent = swap
+            ? `${swap.docNo || 'ใบขอเปลี่ยนเวร'} — ${swap.applicantPrefix || ''}${swap.applicantName || ''}`
+            : 'เลือกไฟล์ PDF / รูปภาพ (เพิ่มได้หลายไฟล์) หรือแนบลิงก์ Google Drive';
+    }
+    const radio = form.querySelector('input[name="swapRowSourceType"][value="file"]');
+    if (radio) radio.checked = true;
+    toggleSwapRowFileSource();
+    openModal('modal-swap-row-file');
+    if (window.lucide) lucide.createIcons();
+}
+
+async function saveSwapRowFile(event) {
+    if (event) event.preventDefault();
+    if (!AppState.isAdmin) return;
+
+    const swapId = (document.getElementById('swap-row-file-swap-id')?.value || '').trim();
+    if (!swapId) return;
+
+    const customTitle = (document.getElementById('swap-row-file-title')?.value || '').trim();
+    const sourceType = document.querySelector('input[name="swapRowSourceType"]:checked')?.value || 'file';
+    const fileInput = document.getElementById('swap-row-file-input');
+    const urlInput = document.getElementById('swap-row-url-input');
+    const btn = document.getElementById('btn-save-swap-row-file');
+    if (btn) btn.disabled = true;
+
+    try {
+        const map = { ...getSwapRowFilesMap() };
+        const existing = Array.isArray(map[swapId]) ? [...map[swapId]] : [];
+
+        if (sourceType === 'url') {
+            const rawUrl = (urlInput?.value || '').trim();
+            if (!rawUrl || !isSafeDutyUrl(rawUrl) || !/^https?:\/\//i.test(rawUrl)) {
+                showToast('กรุณาระบุลิงก์ URL ที่ถูกต้อง (ขึ้นต้นด้วย https:// หรือ http://)', 'warning');
+                urlInput?.focus();
+                return;
+            }
+            existing.push({
+                id: `swaprf-${Date.now()}`,
+                title: customTitle || 'ไฟล์ใบเปลี่ยนเวร',
+                fileName: `${customTitle || 'ไฟล์ใบเปลี่ยนเวร'}.pdf`,
+                fileType: 'text/url',
+                fileSize: 0,
+                sourceType: 'url',
+                fileUrl: rawUrl,
+                updatedAt: new Date().toISOString()
+            });
+            map[swapId] = existing;
+            persistSwapRowFilesMap(map);
+            showToast('แนบลิงก์ไฟล์ใบเปลี่ยนเวรเรียบร้อยแล้ว', 'success');
+        } else {
+            const files = fileInput && fileInput.files ? Array.from(fileInput.files) : [];
+            if (files.length === 0) {
+                showToast('กรุณาเลือกไฟล์ PDF หรือรูปภาพที่ต้องการแนบ', 'warning');
+                return;
+            }
+            const maxBytes = 15 * 1024 * 1024;
+            for (const f of files) {
+                if (f.size > maxBytes) {
+                    showToast(`ไฟล์ "${f.name}" มีขนาดใหญ่เกิน 15 MB`, 'warning');
+                    return;
+                }
+            }
+            const baseTs = Date.now();
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileId = files.length === 1 ? `swaprf-${baseTs}` : `swaprf-${baseTs}-${i}`;
+                const cleanName = (file.name || 'ใบเปลี่ยนเวร').replace(/\.[^.]+$/, '');
+                const recTitle = customTitle
+                    ? (files.length === 1 ? customTitle : `${customTitle} (${i + 1})`)
+                    : cleanName;
+
+                await saveDutyBlobToIDB(fileId, file);
+                if (dutyScheduleBlobUrlCache.has(fileId)) {
+                    try { URL.revokeObjectURL(dutyScheduleBlobUrlCache.get(fileId)); } catch (e) {}
+                }
+                dutyScheduleBlobUrlCache.set(fileId, URL.createObjectURL(file));
+
+                existing.push({
+                    id: fileId,
+                    title: recTitle,
+                    fileName: file.name || `${recTitle}.pdf`,
+                    fileType: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'),
+                    fileSize: file.size,
+                    sourceType: 'blob',
+                    fileUrl: '',
+                    updatedAt: new Date().toISOString()
+                });
+            }
+            map[swapId] = existing;
+            persistSwapRowFilesMap(map);
+            showToast(files.length === 1 ? 'แนบไฟล์ใบเปลี่ยนเวรเรียบร้อยแล้ว' : `เพิ่มไฟล์สำเร็จ ${files.length} ไฟล์`, 'success');
+        }
+
+        closeModal('modal-swap-row-file');
+        renderShiftSwaps();
+    } catch (err) {
+        console.error('Save swap row file error:', err);
+        showToast('เกิดข้อผิดพลาดในการบันทึกไฟล์', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function previewSwapRowFile(swapId, fileId) {
+    const item = getSwapRowFiles(swapId).find(f => f.id === fileId);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ กรุณาอัปโหลดใหม่', 'warning');
+        return;
+    }
+
+    const titleEl = document.getElementById('preview-duty-title');
+    const descEl = document.getElementById('preview-duty-desc');
+    const openTabEl = document.getElementById('preview-duty-open-tab');
+    const downloadEl = document.getElementById('preview-duty-download');
+    const bodyEl = document.getElementById('preview-duty-body');
+
+    if (titleEl) titleEl.textContent = item.title || item.fileName || 'ไฟล์ใบเปลี่ยนเวร';
+    if (descEl) descEl.textContent = item.fileName || '';
+    if (openTabEl) openTabEl.href = url;
+    if (downloadEl) {
+        downloadEl.href = url;
+        downloadEl.setAttribute('download', item.fileName || `${item.title || 'shift-swap'}.pdf`);
+    }
+
+    if (bodyEl) {
+        const isImg = (item.fileType || '').startsWith('image/');
+        const isExternal = item.sourceType === 'url';
+        if (isImg) {
+            bodyEl.innerHTML = `<img src="${escapeDutyHtml(url)}" alt="${escapeDutyHtml(item.title)}" class="max-h-full max-w-full object-contain p-2">`;
+        } else if (isExternal && !/\.pdf(\?|$)/i.test(url)) {
+            bodyEl.innerHTML = `
+                <div class="p-8 text-center space-y-3">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
+                        <i data-lucide="external-link" class="w-7 h-7"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-sm">${escapeDutyHtml(item.title)}</h4>
+                    <p class="text-xs text-slate-500 max-w-md">ไฟล์นี้แนบเป็นลิงก์ภายนอก กรุณากดปุ่มด้านล่างเพื่อเปิดดูไฟล์ฉบับเต็มในแท็บใหม่</p>
+                    <a href="${escapeDutyHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs transition">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>เปิดดูเอกสาร</span>
+                    </a>
+                </div>
+            `;
+        } else {
+            bodyEl.innerHTML = `<iframe src="${escapeDutyHtml(url)}" title="${escapeDutyHtml(item.title)}" class="w-full h-full border-0 bg-white"></iframe>`;
+        }
+    }
+
+    openModal('modal-preview-duty-schedule');
+    if (window.lucide) lucide.createIcons();
+}
+
+async function downloadSwapRowFile(swapId, fileId) {
+    const item = getSwapRowFiles(swapId).find(f => f.id === fileId);
+    if (!item) return;
+
+    const url = await resolveDutyScheduleUrl(item);
+    if (!url) {
+        showToast('ไม่พบไฟล์แนบในเครื่องนี้ กรุณาอัปโหลดใหม่', 'warning');
+        return;
+    }
+    if (item.sourceType === 'url') {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.fileName || `${item.title || 'shift-swap'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+async function deleteSwapRowFile(swapId, fileId) {
+    if (!AppState.isAdmin) {
+        showToast('สิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น', 'warning');
+        return;
+    }
+    const files = getSwapRowFiles(swapId);
+    const target = files.find(f => f.id === fileId);
+    if (!target) return;
+    if (!confirm(`ยืนยันลบไฟล์ "${target.title || target.fileName}" หรือไม่?`)) return;
+
+    if (target.sourceType === 'blob') {
+        await deleteDutyBlobFromIDB(target.id);
+    }
+    const map = { ...getSwapRowFilesMap() };
+    map[swapId] = files.filter(f => f.id !== fileId);
+    persistSwapRowFilesMap(map);
+    renderShiftSwaps();
+    showToast('ลบไฟล์ใบเปลี่ยนเวรเรียบร้อยแล้ว', 'info');
 }
 
 function renderShiftSwaps() {
@@ -10750,7 +10935,7 @@ function renderShiftSwaps() {
     if (filtered.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="p-8 text-center text-slate-400">
+                <td colspan="9" class="p-8 text-center text-slate-400">
                     <div class="flex flex-col items-center justify-center gap-2">
                         <div class="p-3 bg-amber-50 rounded-2xl text-amber-500">
                             <i data-lucide="calendar-sync" class="w-8 h-8"></i>
@@ -10838,6 +11023,9 @@ function renderShiftSwaps() {
                 </td>
                 <td class="p-3 text-center">
                     ${statusBadge}
+                </td>
+                <td class="p-3 align-top">
+                    ${renderSwapRowFilesCell(swap.id)}
                 </td>
                 <td class="p-3 text-right">
                     <div class="flex items-center justify-end gap-1.5">
